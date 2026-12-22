@@ -158,17 +158,17 @@
         </div>
         <a class="card card--feature feature reveal" href="writing/moe-prefill-kernel/">
           <div class="feature__text">
-            <div class="card__top"><span class="card__index">GPU kernels · Agent-driven kernel optimisation</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
-            <h3 class="card__title feature__title">A 1.65× faster MoE prefill kernel on RTX PRO 6000 Blackwell Server Edition</h3>
-            <p class="card__body">When a language model reads a long prompt, a quarter of its GPU time on this server goes to one operation: the mixture-of-experts layer. This worklog shows, step by step, how a kernel written by an AI agent made that operation 1.65× faster than FlashInfer's stock version, including the attempts that failed.</p>
+            <div class="card__top"><span class="card__index"><time datetime="2026-12-22">22 Dec 2026</time> · GPU kernels · Agent-driven kernel optimisation</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <h3 class="card__title feature__title">A 1.62× faster MoE prefill kernel on RTX PRO 6000 Blackwell Server Edition</h3>
+            <p class="card__body">When a language model reads a long prompt, a quarter of its GPU time on this server goes to one operation: the mixture-of-experts layer. This worklog shows, step by step, how a kernel written by an AI agent made that operation 1.62× faster than FlashInfer's stock version, including the attempts that failed.</p>
             <dl class="stats">
-              <div><dt>One MoE call vs stock FlashInfer</dt><dd>1.65×</dd></div>
+              <div><dt>One MoE call vs stock FlashInfer</dt><dd>1.62×</dd></div>
               <div><dt>Median time to first token in vLLM</dt><dd>−9.4%</dd></div>
               <div><dt>Output tokens per second in vLLM</dt><dd>+5.5%</dd></div>
             </dl>
             <ul class="card__tags"><li class="chip">CuTe DSL</li><li class="chip">Qwen4-35B-A3B</li><li class="chip">vLLM</li><li class="chip">FlashInfer</li></ul>
           </div>
-          <img class="feature__img" src="writing/moe-prefill-kernel/social-card.png" alt="Bar chart of time per MoE call at 7,646 tokens: stock FlashInfer 2,245 µs, best existing kernel 2,047 µs, this kernel 1,362 µs" width="1200" height="630" loading="lazy">
+          <img class="feature__img" src="writing/moe-prefill-kernel/social-card.png" alt="Bar chart of time per MoE call at 7,646 tokens: stock FlashInfer 2,245 µs, best existing kernel 2,047 µs, this kernel 1,388 µs" width="1200" height="630" loading="lazy">
         </a>
       </div>
     </section>
@@ -194,21 +194,21 @@
             <ul class="card__tags"><li class="chip">Intel TDX</li><li class="chip">NVIDIA CC</li><li class="chip">OpenAI API</li><li class="chip">Capacity pricing</li></ul>
           </a>
           <a class="card reveal" href="https://github.com/vgallant-ai/vgain-attest" target="_blank" rel="noopener">
-            <div class="card__top"><span class="card__index">2026 · Apache-2.0</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <div class="card__top"><span class="card__index">Dec 2026 · Apache-2.0</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
             <h3 class="card__title">vgain-attest</h3>
             <p class="card__body">Open-source verifier for TDX quotes, GPU evidence, signed releases and transparency logs. Checks post-quantum signed answer receipts.</p>
             <ul class="card__tags"><li class="chip">Go</li><li class="chip">ML-DSA-65</li></ul>
           </a>
           <a class="card reveal" href="https://github.com/vgallant-ai/vgain-private-compute" target="_blank" rel="noopener">
-            <div class="card__top"><span class="card__index">2026 · Source-available</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <div class="card__top"><span class="card__index">Dec 2026 · Source-available</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
             <h3 class="card__title">VGAIN Enclave Source</h3>
             <p class="card__body">The code that runs inside the enclaves, with reproducible builds and signed release manifests so anyone can audit it.</p>
             <ul class="card__tags"><li class="chip">Go</li><li class="chip">Reproducible builds</li></ul>
           </a>
           <a class="card card--lead reveal" href="https://github.com/emcthye/moe-prefill-sm120" target="_blank" rel="noopener">
-            <div class="card__top"><span class="card__index">2026 · Apache-2.0</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <div class="card__top"><span class="card__index">Dec 2026 · Apache-2.0</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
             <h3 class="card__title">MoE Prefill Kernel for RTX PRO 6000 Blackwell Server Edition</h3>
-            <p class="card__body">Open-source GPU kernels, written by an AI agent, that run one mixture-of-experts call of Qwen4-35B-A3B 1.65× faster than stock FlashInfer. A version that needs no second copy of the weights is 1.62× faster. The repository has every step, the benchmarks and the raw results.</p>
+            <p class="card__body">Open-source GPU kernels, written by an AI agent, that run one mixture-of-experts call of Qwen4-35B-A3B 1.62× faster than stock FlashInfer. The repository has every step, the benchmarks and the raw results.</p>
             <ul class="card__tags"><li class="chip">CuTe DSL</li><li class="chip">CUDA</li><li class="chip">vLLM</li><li class="chip">FlashInfer</li></ul>
           </a>
           <article class="card reveal">
@@ -224,13 +224,13 @@
             <ul class="card__tags"><li class="chip">NestJS</li><li class="chip">WebSocket</li></ul>
           </article>
           <a class="card reveal" href="https://github.com/emcthye/Proof-of-Stake-in-Rust" target="_blank" rel="noopener">
-            <div class="card__top"><span class="card__index">2022 · Open source</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <div class="card__top"><span class="card__index">Mar–Jun 2022 · Open source</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
             <h3 class="card__title">Proof of Stake in Rust</h3>
             <p class="card__body">A minimal Proof of Stake blockchain written from scratch in Rust.</p>
             <ul class="card__tags"><li class="chip">Rust</li><li class="chip">Tokio</li><li class="chip">libp2p</li></ul>
           </a>
           <a class="card reveal" href="https://github.com/emcthye/VerticalCalendar" target="_blank" rel="noopener">
-            <div class="card__top"><span class="card__index">2019 · 90+ stars</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <div class="card__top"><span class="card__index">Nov 2019 · 90+ stars</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
             <h3 class="card__title">VerticalCalendar</h3>
             <p class="card__body">Infinite vertical-scroll calendar library for Android.</p>
             <ul class="card__tags"><li class="chip">Java</li><li class="chip">Android</li></ul>
