@@ -140,6 +140,7 @@
 <li><strong>1.65× faster than stock at 7,646 tokens</strong>, the batch size this server actually runs (2,245.2 → 1,361.9 µs), and 1.50× faster than the best existing kernel there (vLLM's Triton path with tiles tuned for this card). Across the five shapes: 1.23–1.73× vs stock.</li>
 <li><strong>Against the best FlashInfer backend at each shape, autotuned:</strong> 1.20× at 2,048 tokens and 1.32× at 4,096 (cuTile), 1.52× at 7,646 and 1.54× at 8,192 (cuDNN Frost), 1.54× at 7,646 skewed (cuTile).</li>
 <li><strong>73–97% of the byte floor.</strong> The floor is the fastest the call could possibly run: the minimum bytes it must move divided by the card's measured memory bandwidth (section 4). K14a reaches 97% of it at 2,048 tokens and 73–78% at the large shapes, where the math is nearly as costly as the memory traffic.</li>
+<li><strong>No second copy of the weights is needed for most of the gain.</strong> The numbers above come from a version that keeps a reordered copy of the weights, which takes 1.5 GiB more GPU memory per layer. A second version reads the original weights where they are and needs no extra memory for them. It is 1.62× faster than stock at 7,646 tokens, and 1.21–1.70× across the five shapes (section 8).</li>
 <li><strong>Not an artifact of the clock lock:</strong> at default clocks the 7,646-token call is 1.70× faster than stock and 1.55× faster than tuned Triton.</li>
 <li><strong>In the vLLM server</strong> (61 users, 126K-token prompts, 4,096 output tokens each, 3 runs per arm): median time to first token (TTFT) −9.4%, the slowest user's TTFT −8.8%, output tokens per second +5.5%.</li>
 <li><strong>Accuracy unchanged:</strong> its FP32 error on real activations equals stock's, and LongBench-v2 accuracy is within noise of stock and tuned Triton.</li>
@@ -708,7 +709,7 @@
 <li><strong>Problem:</strong> every kernel so far loaded weights in 64-byte row segments. A memory-only microbenchmark, with the same bytes in flight, moved the weights 15% faster in 128-byte segments (32% faster with the token gather included).</li>
 <li><strong>Change:</strong> the weights are repacked once, at load, so that each (expert, N tile, K tile) is one contiguous 8 KB block.</li>
 <li><strong>Result:</strong> FC1 went from 914 to 883 µs, and FC2 got 1.5% faster. That is far less than the microbenchmark predicted, so 64-byte segments were not the main limit inside the kernels.</li>
-<li><strong>Cost:</strong> the repack keeps a second copy of the weights, 1.5 GB per layer. That matters in the server (section 8).</li>
+<li><strong>Cost:</strong> the repack keeps a second copy of the weights, which takes 1.5 GiB of GPU memory per layer. The finished kernel, K14a, was therefore also timed without the repack, reading the original weights in place. It was 0.6–2.1% slower, so the copy buys little speed for the memory it takes. Section 8 has the details.</li>
 </ul>
 <p><em>Failed, K11a: TMA bulk copies for the weights (+1.6% to +2.8%).</em> In FC1, removing 127 of every 128 threads' copy instructions changed nothing. In FC2, the TMA path brought <code>CCTL.IVALL</code> (invalidate all of L1) into the compiled code.</p>
 <h3 id="k12a-fc2-at-256-threads-hr-21">K12a: FC2 At 256 Threads [HR]: −2.1%</h3>
@@ -1180,13 +1181,68 @@
 </tbody>
 </table></div>
 <p>The measured cut against stock is about 10% short of the prediction. The estimate treats every step as the same chunk size, so it checks the size of the gain, not the exact figure.</p>
-<h3 id="why-the-server-numbers-slightly-understate-k14a">Why The Server Numbers Slightly Understate K14a</h3>
-<p><strong>The server ran a slightly slower version of K14a, because the fastest one doesn't fit in memory:</strong></p>
+<h3 id="the-server-version-needs-no-second-copy-of-the-weights">The Server Version Needs No Second Copy Of The Weights</h3>
+<p><strong>The server ran a version of K14a that reads the weights as vLLM already stores them.</strong> It is <code>K14a_prefill_given_layout.py</code> in the repo, and it passes the same correctness check as the fastest version. There were two reasons to use it:</p>
 <ul>
-<li><strong>The fastest version needs a second copy of the weights.</strong> It uses the repacked layout from K10a (section 5), which rearranges the weights into tile-sized blocks when the model loads. That copy needs 60 GB more across 40 layers, which doesn't fit beside the model on a 96 GB card.</li>
-<li><strong>The server version reads the weights as vLLM already stores them.</strong> This version (<code>K14a_prefill_given_layout.py</code>) passes the same correctness check.</li>
-<li><strong>The cost is 1–2% per call.</strong> It is slower by 0.9 / 0.6 / 1.9 / 2.1 / 1.8% at the five shapes, in the order the tables list them. Both versions were timed side by side on the final-bench GPU, and the data is in the repo under <code>results/prefill/</code>.</li>
+<li><strong>The fastest version doesn't fit in memory here.</strong> It uses the repacked layout from K10a (section 5), which rearranges the weights into tile-sized blocks when the model loads. That second copy needs 60 GiB more across the 40 layers, and a 96 GB card has no room for it beside the model.</li>
+<li><strong>Leaving the copy out costs very little speed.</strong> Reading the weights in place makes a call 0.6–2.1% slower, depending on its size.</li>
 </ul>
+<p>Both versions were timed side by side with stock, on the same GPU as the final bench:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Tokens per call</th>
+<th class="num">2,048</th>
+<th class="num">4,096</th>
+<th class="num">7,646</th>
+<th class="num">8,192</th>
+<th class="num">7,646 skewed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock: FlashInfer CUTLASS as vLLM runs it, µs</td>
+<td class="num">1,097.1</td>
+<td class="num">1,488.7</td>
+<td class="num">2,247.1</td>
+<td class="num">2,366.7</td>
+<td class="num">2,398.9</td>
+</tr>
+<tr>
+<td>K14a with the second copy, µs</td>
+<td class="num">895.2</td>
+<td class="num">999.5</td>
+<td class="num">1,361.9</td>
+<td class="num">1,439.0</td>
+<td class="num">1,386.7</td>
+</tr>
+<tr>
+<td><strong>K14a reading the weights in place, µs</strong></td>
+<td class="num"><strong>903.4</strong></td>
+<td class="num"><strong>1,005.1</strong></td>
+<td class="num"><strong>1,388.0</strong></td>
+<td class="num"><strong>1,469.3</strong></td>
+<td class="num"><strong>1,411.2</strong></td>
+</tr>
+<tr>
+<td>Extra time without the copy</td>
+<td class="num">+0.9%</td>
+<td class="num">+0.6%</td>
+<td class="num">+1.9%</td>
+<td class="num">+2.1%</td>
+<td class="num">+1.8%</td>
+</tr>
+<tr>
+<td>In place vs stock</td>
+<td class="num">1.21×</td>
+<td class="num">1.48×</td>
+<td class="num"><strong>1.62×</strong></td>
+<td class="num">1.61×</td>
+<td class="num">1.70×</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>So the server results in this section slightly understate the fastest version.</strong> They come from the kernel that is 1.62× faster than stock at 7,646 tokens, not the 1.65× one. On a server where GPU memory is tight, like this one, the version that reads the weights in place is the one to use. The data is in the repo under <code>results/prefill/</code>.</p>
 <h2 id="9-limits-and-lessons">9. Limits And Lessons</h2>
 <h3 id="limits">Limits</h3>
 <p><strong>This work covers a narrow case.</strong> It's for sm_120 only, BF16 only, this one MoE shape, and prefill only. It hasn't been run on the Workstation or Max-Q editions, on other sm_120 cards, or at other shapes.</p>
@@ -1207,7 +1263,7 @@
 <p><strong>Four lessons are about memory and caches:</strong></p>
 <ul>
 <li><strong>Partial stores are expensive in L2.</strong> Stores that fill only part of a 32-byte memory sector use a lot of L2 bandwidth. When FC2 stored to half as many sectors, its L2 utilization fell by 30 percentage points.</li>
-<li><strong>Load size matters less inside a real kernel.</strong> In a memory-only test with the same amount of data in flight, loading in 128-byte pieces is 15–32% faster than loading in 64-byte ones. Inside a kernel that is already close to its tensor-core limit, it is only 1.5–3.4% faster.</li>
+<li><strong>Load size matters less inside a real kernel.</strong> In a memory-only test with the same amount of data in flight, loading in 128-byte pieces is 15–32% faster than loading in 64-byte ones. Inside a kernel that is already close to its tensor-core limit, it is only 1.5–3.4% faster. Measure that gain before paying for a reordered copy of the weights.</li>
 <li><strong>Clusters cost something even when unused.</strong> Launching FC2 in clusters of 2 blocks, with nothing shared between them, made it 4.6% slower. Also, <code>ldmatrix</code> can't read another block's shared memory (<code>shared::cluster</code> addresses).</li>
 <li><strong>TMA bulk copies bring an L1 flush with them.</strong> On that path, the compiler adds <code>CCTL.IVALL</code> (invalidate all of L1) around shared buffers.</li>
 </ul>
