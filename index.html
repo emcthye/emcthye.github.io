@@ -67,6 +67,7 @@
       </a>
       <nav class="nav__links" aria-label="Primary">
         <a class="hide-sm" href="#focus">Focus</a>
+        <a class="hide-sm" href="#writing">Writing</a>
         <a class="hide-sm" href="#projects">Projects</a>
         <a class="hide-sm" href="#experience">Experience</a>
         <a class="btn btn--sm" href="resume.html">
@@ -143,12 +144,41 @@
       </div>
     </section>
 
+    <!-- Writing -->
+    <section class="section" id="writing" aria-labelledby="writing-title">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <span class="eyebrow">02 · Writing</span>
+            <h2 class="section__title" id="writing-title">Latest worklog</h2>
+          </div>
+          <a class="btn btn--sm" href="https://github.com/emcthye/moe-prefill-sm120" target="_blank" rel="noopener">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-github"/></svg>Code and results
+          </a>
+        </div>
+        <a class="card card--feature feature reveal" href="writing/moe-prefill-kernel/">
+          <div class="feature__text">
+            <div class="card__top"><span class="card__index">GPU kernels · Agent-driven kernel optimisation</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <h3 class="card__title feature__title">A 1.65× faster MoE prefill kernel on RTX PRO 6000 Blackwell Server Edition</h3>
+            <p class="card__body">When a language model reads a long prompt, a quarter of its GPU time on this server goes to one operation: the mixture-of-experts layer. This worklog shows, step by step, how a kernel written by an AI agent made that operation 1.65× faster than FlashInfer's stock version, including the attempts that failed.</p>
+            <dl class="stats">
+              <div><dt>One MoE call vs stock FlashInfer</dt><dd>1.65×</dd></div>
+              <div><dt>Median time to first token in vLLM</dt><dd>−9.4%</dd></div>
+              <div><dt>Output tokens per second in vLLM</dt><dd>+5.5%</dd></div>
+            </dl>
+            <ul class="card__tags"><li class="chip">CuTe DSL</li><li class="chip">Qwen4-35B-A3B</li><li class="chip">vLLM</li><li class="chip">FlashInfer</li></ul>
+          </div>
+          <img class="feature__img" src="writing/moe-prefill-kernel/social-card.png" alt="Bar chart of time per MoE call at 7,646 tokens: stock FlashInfer 2,245 µs, best existing kernel 2,047 µs, this kernel 1,362 µs" width="1200" height="630" loading="lazy">
+        </a>
+      </div>
+    </section>
+
     <!-- Projects -->
     <section class="section" id="projects" aria-labelledby="projects-title">
       <div class="container">
         <div class="section__head">
           <div>
-            <span class="eyebrow">02 · Projects</span>
+            <span class="eyebrow">03 · Projects</span>
             <h2 class="section__title" id="projects-title">Selected work</h2>
           </div>
           <a class="btn btn--sm" href="https://github.com/emcthye" target="_blank" rel="noopener">
@@ -214,7 +244,7 @@
       <div class="container">
         <div class="section__head">
           <div>
-            <span class="eyebrow">03 · Experience</span>
+            <span class="eyebrow">04 · Experience</span>
             <h2 class="section__title" id="exp-title">Where I've built</h2>
           </div>
           <a class="btn btn--sm" href="resume.html">
@@ -343,7 +373,7 @@
       <div class="container">
         <div class="section__head">
           <div>
-            <span class="eyebrow">04 · Credentials</span>
+            <span class="eyebrow">05 · Credentials</span>
             <h2 class="section__title" id="cred-title">Certifications, awards &amp; education</h2>
           </div>
         </div>

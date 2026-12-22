@@ -65,7 +65,7 @@
 
       <section aria-labelledby="h-skills">
         <h2 id="h-skills">Expertise</h2>
-        <p class="plain">Confidential computing · Intel TDX · NVIDIA CC · TEEs · Remote attestation · GPU orchestration · Inference optimisation · AI infrastructure · ISO 27001 · AI governance</p>
+        <p class="plain">Confidential computing · Intel TDX · NVIDIA CC · TEEs · Remote attestation · GPU orchestration · Inference optimisation · Agent-driven kernel optimisation · AI infrastructure · ISO 27001 · AI governance</p>
       </section>
 
       <section aria-labelledby="h-stack">
@@ -116,10 +116,10 @@
             <span class="job__when">Jan 2026 – Present</span>
           </div>
           <ul>
-            <li><b>Confidential computing:</b> led architecture and production deployment of confidential Model-as-a-Service across CPU TEEs and GPU confidential computing.</li>
+            <li><b>Confidential computing:</b> led architecture and production deployment of confidential Model-as-a-Service on CPU TEEs and confidential GPUs.</li>
             <li><b>Inference performance:</b> hardware-aware, model-specific optimisation across GPU kernels and serving systems for latency, throughput and utilisation.</li>
-            <li><b>Infrastructure economics:</b> capacity-based inference model as an alternative to per-token billing.</li>
-            <li><b>Security &amp; governance:</b> hardware-backed security, ISMS and AI governance built into the architecture.</li>
+            <li><b>Infrastructure economics:</b> capacity-based inference instead of per-token billing.</li>
+            <li><b>Security &amp; governance:</b> hardware security, ISMS and AI governance by design.</li>
           </ul>
         </article>
 
@@ -149,8 +149,8 @@
             <span class="job__when">Jan 2020 – Apr 2021</span>
           </div>
           <ul>
-            <li>Built an order delivery platform MVP from scratch: customer and rider Android apps (Java, Kotlin) with real-time GPS tracking.</li>
-            <li>Background location tracking for live rider positions; Strapi backend on GCP with order workflows, payments, FCM and SendGrid.</li>
+            <li>Built an order delivery platform MVP from scratch: customer and rider Android apps (Java, Kotlin) with live background GPS tracking.</li>
+            <li>Strapi backend on GCP with order workflows, payments, FCM and SendGrid.</li>
           </ul>
         </article>
 
@@ -178,6 +178,11 @@
       <section aria-labelledby="h-proj">
         <h2 id="h-proj">Projects</h2>
         <div class="projects">
+          <div class="proj proj--wide">
+            <a href="https://emcthye.github.io/writing/moe-prefill-kernel/"><b>MoE Prefill Kernel for RTX PRO 6000 Blackwell Server Edition <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
+            <p>Agent-driven kernel optimisation, with the AI agent's kernels checked against an FP32 reference, profiled and timed. One MoE call runs 1.65× faster than stock FlashInfer. In vLLM, median time to first token falls 9.4% and output tokens per second rise 5.5%.</p>
+            <span>2026 · CuTe DSL · vLLM · FlashInfer · <a href="https://github.com/emcthye/moe-prefill-sm120">github.com/emcthye/moe-prefill-sm120</a></span>
+          </div>
           <div class="proj">
             <a href="https://vgallant.ai"><b>VGAIN Private Compute <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
             <p>OpenAI-compatible confidential inference inside Intel TDX + NVIDIA CC GPUs, on a capacity subscription.</p>
@@ -190,12 +195,12 @@
           </div>
           <div class="proj">
             <a href="https://github.com/emcthye/Proof-of-Stake-in-Rust"><b>Proof of Stake in Rust <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
-            <p>Minimal Proof of Stake blockchain written from scratch.</p>
+            <p>Minimal blockchain written from scratch.</p>
             <span>2022 · Rust · Tokio · libp2p</span>
           </div>
           <div class="proj">
             <a href="https://github.com/emcthye/VerticalCalendar"><b>VerticalCalendar <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
-            <p>Infinite vertical-scroll calendar library for Android.</p>
+            <p>Infinite-scroll calendar for Android.</p>
             <span>2019 · Java · 90+ stars</span>
           </div>
         </div>

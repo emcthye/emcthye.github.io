@@ -49,7 +49,7 @@
 .summary { color: var(--fg-2); font-size: 9.2pt; line-height: 1.5; }
 
 .job { break-inside: avoid; }
-.job + .job { margin-top: 3.2mm; }
+.job + .job { margin-top: 2.7mm; }
 .job__head { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
 .job__title { font: 600 10pt/1.25 var(--font-display); letter-spacing: -0.01em; }
 .job__org { color: var(--accent); font-weight: 500; }
@@ -85,3 +85,4 @@
   a { text-decoration: none; }
 }
 .plain { color: var(--fg-2); font-size: 8.6pt; line-height: 1.5; }
+.proj--wide { grid-column: 1 / -1; }
