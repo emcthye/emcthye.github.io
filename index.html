@@ -163,12 +163,12 @@
             <p class="card__body">When a language model reads a long prompt, a quarter of its GPU time on this server goes to one operation: the mixture-of-experts layer. This worklog shows, step by step, how a kernel written by an AI agent made that operation 1.62× faster than FlashInfer's stock version, including the attempts that failed.</p>
             <dl class="stats">
               <div><dt>One MoE call vs stock FlashInfer</dt><dd>1.62×</dd></div>
-              <div><dt>Median time to first token in vLLM</dt><dd>−9.4%</dd></div>
-              <div><dt>Output tokens per second in vLLM</dt><dd>+5.5%</dd></div>
+              <div><dt>Median time to first token in vLLM</dt><dd>−9.2%</dd></div>
+              <div><dt>Output tokens per second in vLLM</dt><dd>+5.9%</dd></div>
             </dl>
             <ul class="card__tags"><li class="chip">CuTe DSL</li><li class="chip">Qwen4-35B-A3B</li><li class="chip">vLLM</li><li class="chip">FlashInfer</li></ul>
           </div>
-          <img class="feature__img" src="writing/moe-prefill-kernel/social-card.png" alt="Bar chart of time per MoE call at 7,646 tokens: stock FlashInfer 2,245 µs, best existing kernel 2,047 µs, this kernel 1,388 µs" width="1200" height="630" loading="lazy">
+          <img class="feature__img" src="writing/moe-prefill-kernel/social-card.png" alt="Bar chart of time per MoE call at 7,646 tokens: stock FlashInfer 2,250 µs, best existing kernel 2,057 µs, this kernel 1,387 µs" width="1200" height="630" loading="lazy">
         </a>
       </div>
     </section>
@@ -208,7 +208,7 @@
           <a class="card card--lead reveal" href="https://github.com/emcthye/moe-prefill-sm120" target="_blank" rel="noopener">
             <div class="card__top"><span class="card__index">Dec 2026 · Apache-2.0</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
             <h3 class="card__title">MoE Prefill Kernel for RTX PRO 6000 Blackwell Server Edition</h3>
-            <p class="card__body">Open-source GPU kernels, written by an AI agent, that run one mixture-of-experts call of Qwen4-35B-A3B 1.62× faster than stock FlashInfer. The repository has every step, the benchmarks and the raw results.</p>
+            <p class="card__body">An open-source GPU kernel that helps Qwen4-35B-A3B read long prompts faster. One mixture-of-experts call runs 1.62× faster than FlashInfer's stock version, and in vLLM the median time to first token falls by 9.2%. The repository includes every optimisation step, the benchmarks and the raw results.</p>
             <ul class="card__tags"><li class="chip">CuTe DSL</li><li class="chip">CUDA</li><li class="chip">vLLM</li><li class="chip">FlashInfer</li></ul>
           </a>
           <article class="card reveal">

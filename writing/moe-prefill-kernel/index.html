@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://emcthye.github.io/writing/moe-prefill-kernel/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="1.62× faster MoE prefill: 2,245 µs for stock FlashInfer, 2,047 µs for the best existing kernel and 1,388 µs for this kernel">
+  <meta property="og:image:alt" content="1.62× faster MoE prefill: 2,250 µs for stock FlashInfer, 2,057 µs for the best existing kernel and 1,387 µs for this kernel">
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
@@ -74,7 +74,7 @@
       <article class="prose">
 <h2 id="1-tldr">1. TL;DR</h2>
 <p>A faster BF16 fused MoE kernel for Qwen4-35B-A3B prefill on one RTX PRO 6000 Blackwell Server Edition (sm_120). It's compared with FlashInfer's stock CUTLASS backend, FlashInfer's other backends and a tuned vLLM Triton kernel, and it's faster than all of them at every size tested, from 2,048 to 8,192 tokens.</p>
-<figure><a href="fig1-shapes.svg"><img src="fig1-shapes.svg" alt="Time per MoE layer call at five batch sizes for stock FlashInfer CUTLASS, the best other FlashInfer backend, tuned Triton and K14a" width="1200" height="675" loading="lazy"></a><figcaption>Figure 1: time per MoE layer call at five batch sizes. Bars: FlashInfer CUTLASS (stock), the best other FlashInfer backend, tuned Triton, K14a, each with a p10–p90 whisker; dashes: the rung-3 byte floor (section 4). Data: the timing summaries in the repo under <code>results/prefill/</code>.</figcaption></figure>
+<figure><a href="fig1-shapes.svg"><img src="fig1-shapes.svg" alt="Time per MoE layer call at five batch sizes for stock FlashInfer CUTLASS, the best other FlashInfer backend, tuned Triton and K14c" width="1200" height="675" loading="lazy"></a><figcaption>Figure 1: time per MoE layer call at five batch sizes. Bars: FlashInfer CUTLASS (stock), the best other FlashInfer backend, tuned Triton, K14c, each with a p10–p90 whisker; dashes: the rung-3 byte floor (section 4). Data: the timing summaries in the repo under <code>results/prefill/</code>.</figcaption></figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
 <tr>
@@ -89,46 +89,46 @@
 <tbody>
 <tr>
 <td>Stock: FlashInfer CUTLASS as vLLM runs it, µs</td>
-<td class="num">1,097.5</td>
-<td class="num">1,489.0</td>
-<td class="num">2,245.2</td>
-<td class="num">2,364.8</td>
-<td class="num">2,398.0</td>
+<td class="num">1,096.8</td>
+<td class="num">1,484.7</td>
+<td class="num">2,250.0</td>
+<td class="num">2,357.8</td>
+<td class="num">2,408.3</td>
 </tr>
 <tr>
 <td>Best existing kernel, µs</td>
 <td class="num">1,021.2</td>
-<td class="num">1,320.2</td>
-<td class="num">2,046.7</td>
-<td class="num">2,132.4</td>
-<td class="num">2,134.6</td>
+<td class="num">1,326.2</td>
+<td class="num">2,057.4</td>
+<td class="num">2,139.8</td>
+<td class="num">2,186.3</td>
 </tr>
 <tr>
-<td><strong>K14a (this kernel), µs</strong></td>
-<td class="num"><strong>903.4</strong></td>
-<td class="num"><strong>1,005.1</strong></td>
-<td class="num"><strong>1,388.0</strong></td>
-<td class="num"><strong>1,469.3</strong></td>
-<td class="num"><strong>1,411.2</strong></td>
+<td><strong>K14c (this kernel), µs</strong></td>
+<td class="num"><strong>903.5</strong></td>
+<td class="num"><strong>1,003.8</strong></td>
+<td class="num"><strong>1,387.0</strong></td>
+<td class="num"><strong>1,469.5</strong></td>
+<td class="num"><strong>1,412.3</strong></td>
 </tr>
 <tr>
-<td>K14a vs stock</td>
+<td>K14c vs stock</td>
 <td class="num">1.21×</td>
 <td class="num">1.48×</td>
 <td class="num"><strong>1.62×</strong></td>
-<td class="num">1.61×</td>
-<td class="num">1.70×</td>
+<td class="num">1.60×</td>
+<td class="num">1.71×</td>
 </tr>
 <tr>
-<td>K14a vs best existing</td>
+<td>K14c vs best existing</td>
 <td class="num">1.13×</td>
-<td class="num">1.31×</td>
-<td class="num">1.47×</td>
-<td class="num">1.45×</td>
-<td class="num">1.51×</td>
+<td class="num">1.32×</td>
+<td class="num">1.48×</td>
+<td class="num">1.46×</td>
+<td class="num">1.55×</td>
 </tr>
 <tr>
-<td>K14a, share of the byte floor</td>
+<td>K14c, share of the byte floor</td>
 <td class="num">96%</td>
 <td class="num">95%</td>
 <td class="num">76%</td>
@@ -138,11 +138,11 @@
 </tbody>
 </table></div>
 <ul>
-<li><strong>1.62× faster than stock at 7,646 tokens</strong>, the batch size this server actually runs (2,245.2 → 1,388.0 µs), and 1.47× faster than the best existing kernel there (vLLM's Triton path with tiles tuned for this card). Across the five shapes: 1.21–1.70× vs stock.</li>
-<li><strong>Against the best FlashInfer backend at each shape, autotuned:</strong> 1.19× at 2,048 tokens and 1.31× at 4,096 (cuTile), 1.50× at 7,646 and 1.50× at 8,192 (cuDNN Frost), 1.51× at 7,646 skewed (cuTile).</li>
-<li><strong>72–96% of the byte floor.</strong> The floor is the fastest the call could possibly run: the minimum bytes it must move divided by the card's measured memory bandwidth (section 4). K14a reaches 96% of it at 2,048 tokens and 72–76% at the large shapes, where the math is nearly as costly as the memory traffic.</li>
-<li><strong>Not an artifact of the clock lock:</strong> at default clocks, on a second card of the same model, the 7,646-token call is 1.60× faster than stock and 1.44× faster than the best existing kernel in that run (SonicMoE).</li>
-<li><strong>In the vLLM server</strong> (61 users, 126K-token prompts, 4,096 output tokens each, 3 runs per arm): median time to first token (TTFT) −9.4%, the slowest user's TTFT −8.8%, output tokens per second +5.5%.</li>
+<li><strong>1.62× faster than stock at 7,646 tokens</strong>, the batch size this server actually runs (2,250.0 → 1,387.0 µs), and 1.48× faster than the best existing kernel there (vLLM's Triton path with tiles tuned for this card). Across the five shapes: 1.21–1.71× vs stock.</li>
+<li><strong>Against the best FlashInfer backend at each shape, autotuned:</strong> 1.19× at 2,048 tokens, 1.32× at 4,096 and 1.55× at 7,646 skewed, against cuTile; 1.51× at both 7,646 and 8,192, against cuDNN Frost.</li>
+<li><strong>72–96% of the byte floor.</strong> The floor is the fastest the call could possibly run: the minimum bytes it must move divided by the card's measured memory bandwidth (section 4). K14c reaches 96% of it at 2,048 tokens and 72–76% at the large shapes, where the math is nearly as costly as the memory traffic.</li>
+<li><strong>Not an artifact of the clock lock:</strong> at default clocks, the 7,646-token call is 1.61× faster than stock and 1.46× faster than the best existing kernel in that run (SonicMoE).</li>
+<li><strong>In the vLLM server</strong> (61 users, 126K-token prompts, 4,096 output tokens each, 3 runs per arm): median time to first token (TTFT) −9.2%, the slowest user's TTFT −9.0%, output tokens per second +5.9%.</li>
 <li><strong>Accuracy unchanged:</strong> its FP32 error on real activations equals stock's, and LongBench-v2 accuracy is within noise of stock and tuned Triton.</li>
 </ul>
 <h2 id="2-the-problem">2. The Problem</h2>
@@ -254,7 +254,7 @@
 </tbody>
 </table></div>
 <p><strong>To reach the floor, DRAM and the tensor cores must both run near full speed at the same time.</strong> That one fact shapes every step in section 5.</p>
-<figure><a href="fig2-roofline.svg"><img src="fig2-roofline.svg" alt="Roofline of the card with FC1, FC2 and the ridge marked, and each implementation's useful TFLOP/s at 7,646 tokens" width="1200" height="675" loading="lazy"></a><figcaption>Figure 2: roofline for the card at 2,250 MHz, with FC1's and FC2's intensities and the ridge marked. The points are one whole layer at 7,646 tokens: useful FLOPs divided by median time, placed at the layer's floor intensity (384.8 GFLOP ÷ 1.56 GB ≈ 247 FLOP/B). K14a reaches 277 TFLOP/s, 76% of the roof there.</figcaption></figure>
+<figure><a href="fig2-roofline.svg"><img src="fig2-roofline.svg" alt="Roofline of the card with FC1, FC2 and the ridge marked, and each implementation's useful TFLOP/s at 7,646 tokens" width="1200" height="675" loading="lazy"></a><figcaption>Figure 2: roofline for the card at 2,250 MHz, with FC1's and FC2's intensities and the ridge marked. The points are one whole layer at 7,646 tokens: useful FLOPs divided by median time, placed at the layer's floor intensity (384.8 GFLOP ÷ 1.56 GB ≈ 247 FLOP/B). K14c reaches 277 TFLOP/s, 76% of the roof there.</figcaption></figure>
 <h3 id="should-fc1-copy-its-rows-or-gather-them">Should FC1 Copy Its Rows Or Gather Them?</h3>
 <p><strong>Gathering costs about half as much as copying.</strong> There are two ways to get each expert its token rows:</p>
 <ul>
@@ -296,7 +296,7 @@
 <p>TMA's row gather (<code>cp.async.bulk.tensor.2d ... tile::gather4</code>) also works on sm_120a.</p>
 <h2 id="4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</h2>
 <h3 id="the-kernels-to-beat">The Kernels To Beat</h3>
-<p><strong>The kernel to beat at each of the five test shapes is the fastest one that already exists.</strong> Each alternative also has to be at its best, because beating a badly configured Triton would make K14a look better than it really is. All six implementations were measured with the same harness, the same inputs and the same correctness check, on the same GPU in one continuous session. Times are the median µs per call, with the fastest at each shape in bold:</p>
+<p><strong>The kernel to beat at each of the five test shapes is the fastest one that already exists.</strong> Each alternative also has to be at its best, because beating a badly configured Triton would make K14c look better than it really is. All six implementations were measured with the same harness, the same inputs and the same correctness check, on the same GPU in one session. Times are µs per call, with the fastest at each shape in bold:</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
 <tr>
@@ -311,55 +311,55 @@
 <tbody>
 <tr>
 <td>Stock: FlashInfer CUTLASS</td>
-<td class="num">1,097.5</td>
-<td class="num">1,489.0</td>
-<td class="num">2,245.2</td>
-<td class="num">2,364.8</td>
-<td class="num">2,398.0</td>
+<td class="num">1,096.8</td>
+<td class="num">1,484.7</td>
+<td class="num">2,250.0</td>
+<td class="num">2,357.8</td>
+<td class="num">2,408.3</td>
 </tr>
 <tr>
 <td>vLLM Triton, prefill tiles tuned for this card</td>
 <td class="num"><strong>1,021.2</strong></td>
-<td class="num">1,363.4</td>
-<td class="num"><strong>2,046.7</strong></td>
-<td class="num"><strong>2,132.4</strong></td>
-<td class="num">2,184.0</td>
+<td class="num">1,361.9</td>
+<td class="num"><strong>2,057.4</strong></td>
+<td class="num"><strong>2,139.8</strong></td>
+<td class="num"><strong>2,186.3</strong></td>
 </tr>
 <tr>
 <td>FlashInfer cuTile, autotuned</td>
-<td class="num">1,072.0</td>
-<td class="num"><strong>1,320.2</strong></td>
-<td class="num">2,132.7</td>
-<td class="num">2,269.2</td>
-<td class="num"><strong>2,134.6</strong></td>
+<td class="num">1,074.0</td>
+<td class="num"><strong>1,326.2</strong></td>
+<td class="num">2,200.2</td>
+<td class="num">2,323.3</td>
+<td class="num">2,188.1</td>
 </tr>
 <tr>
 <td>FlashInfer cuDNN Frost, autotuned</td>
-<td class="num">1,178.7</td>
-<td class="num">1,440.9</td>
-<td class="num">2,075.6</td>
-<td class="num">2,209.0</td>
-<td class="num">2,287.4</td>
+<td class="num">1,179.5</td>
+<td class="num">1,440.2</td>
+<td class="num">2,088.1</td>
+<td class="num">2,224.4</td>
+<td class="num">2,293.7</td>
 </tr>
 <tr>
 <td>SonicMoE 0.1.2.post1</td>
-<td class="num">1,073.1</td>
-<td class="num">1,418.4</td>
-<td class="num">2,082.3</td>
-<td class="num">2,210.9</td>
-<td class="num">2,284.0</td>
+<td class="num">1,074.0</td>
+<td class="num">1,419.8</td>
+<td class="num">2,084.4</td>
+<td class="num">2,211.8</td>
+<td class="num">2,286.1</td>
 </tr>
 <tr>
 <td>FlashInfer CUTLASS, layer API, autotuned</td>
-<td class="num">1,130.8</td>
-<td class="num">1,684.6</td>
-<td class="num">2,852.8</td>
-<td class="num">3,037.3</td>
-<td class="num">3,003.5</td>
+<td class="num">1,130.0</td>
+<td class="num">1,691.4</td>
+<td class="num">2,857.7</td>
+<td class="num">3,039.0</td>
+<td class="num">3,000.2</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>The best existing kernel is only 7–13% faster than stock.</strong> It is tuned Triton at three shapes and FlashInfer cuTile at two.</p>
+<p><strong>The best existing kernel is only 7–12% faster than stock.</strong> It is tuned Triton at four shapes and cuTile at one shape.</p>
 <p><strong>Each implementation was set up as follows:</strong></p>
 <ul>
 <li><strong>Tuned Triton:</strong> vLLM doesn't ship a Triton tile config for this card at BF16, so one was tuned for this comparison. A sweep at 2,048, 4,096 and 7,646 tokens settled on the same tile settings each time (BLOCK_M 64, N 128, K 64, 8 warps, 3 stages), saved in <code>bench/configs/</code>. vLLM uses the nearest tuned size for anything else, so 8,192 tokens runs with the 7,646 settings.</li>
@@ -428,18 +428,18 @@
 <td class="num">64%</td>
 <td class="num">47%</td>
 <td class="num">45%</td>
-<td class="num">43%</td>
+<td class="num">42%</td>
 </tr>
 <tr>
 <td>Tuned Triton</td>
 <td class="num">85%</td>
 <td class="num">70%</td>
 <td class="num">52%</td>
-<td class="num">50%</td>
+<td class="num">49%</td>
 <td class="num">47%</td>
 </tr>
 <tr>
-<td>K14a</td>
+<td>K14c</td>
 <td class="num">96%</td>
 <td class="num">95%</td>
 <td class="num">76%</td>
@@ -456,7 +456,7 @@
 <li><strong>HR (hardware resource):</strong> load width, pipeline depth, registers and warps, or memory layout.</li>
 <li><strong>E&amp;S (execution and scheduling):</strong> tile decomposition, fusion, synchronisation, or overlap.</li>
 </ul>
-<figure><a href="fig3-ladder.svg"><img src="fig3-ladder.svg" alt="Time at 7,646 tokens for each kept kernel from K0 to K14a, with stock, tuned Triton and the byte floor as dashed lines" width="1200" height="675" loading="lazy"></a><figcaption>Figure 3: µs at 7,646 tokens for each kept kernel from K0 to K14a (p10–p90 whiskers), with stock, tuned Triton and the floor as dashed lines. The last bar is K14a reading the weights in place, which is the version the rest of this post reports.</figcaption></figure>
+<figure><a href="fig3-ladder.svg"><img src="fig3-ladder.svg" alt="Time at 7,646 tokens for each kept kernel from K0 to K14c, with stock, tuned Triton and the byte floor as dashed lines" width="1200" height="675" loading="lazy"></a><figcaption>Figure 3: µs at 7,646 tokens for each kept kernel from K0 to K14c (p10–p90 whiskers), with stock, tuned Triton and the floor as dashed lines. The last bar, K14c, is the final kernel and the one the rest of this post reports.</figcaption></figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
 <tr>
@@ -474,7 +474,7 @@
 <td>Stock</td>
 <td>—</td>
 <td>—</td>
-<td class="num">2,245.2</td>
+<td class="num">2,250.0</td>
 <td class="num">—</td>
 <td class="num">1.00×</td>
 <td class="num">47%</td>
@@ -483,25 +483,25 @@
 <td>Tuned Triton</td>
 <td>—</td>
 <td>—</td>
-<td class="num">2,046.7</td>
+<td class="num">2,057.4</td>
 <td class="num">—</td>
-<td class="num">1.10×</td>
+<td class="num">1.09×</td>
 <td class="num">52%</td>
 </tr>
 <tr>
 <td>K0</td>
 <td>—</td>
 <td>plain CuTe DSL grouped GEMM</td>
-<td class="num">2,497.1</td>
+<td class="num">2,479.6</td>
 <td class="num">—</td>
-<td class="num">0.90×</td>
-<td class="num">42%</td>
+<td class="num">0.91×</td>
+<td class="num">43%</td>
 </tr>
 <tr>
 <td>K1</td>
 <td>HR</td>
 <td>3-stage load pipeline</td>
-<td class="num">2,340.5</td>
+<td class="num">2,332.8</td>
 <td class="num">−7.1%</td>
 <td class="num">0.96×</td>
 <td class="num">45%</td>
@@ -510,122 +510,135 @@
 <td>K2</td>
 <td>HR</td>
 <td>8 warps per FC1 block</td>
-<td class="num">2,353.1</td>
+<td class="num">2,347.8</td>
 <td class="num">neutral</td>
-<td class="num">0.95×</td>
+<td class="num">0.96×</td>
 <td class="num">45%</td>
 </tr>
 <tr>
 <td>K3a</td>
 <td>E&amp;S</td>
 <td>two tile classes (less padding)</td>
-<td class="num">1,875.7</td>
+<td class="num">1,886.3</td>
 <td class="num">−18.5%</td>
-<td class="num">1.20×</td>
-<td class="num">57%</td>
+<td class="num">1.19×</td>
+<td class="num">56%</td>
 </tr>
 <tr>
 <td>K4a</td>
 <td>E&amp;S</td>
 <td>finalize fused into FC2</td>
-<td class="num">1,782.2</td>
+<td class="num">1,773.0</td>
 <td class="num">−6.0%</td>
-<td class="num">1.26×</td>
+<td class="num">1.27×</td>
 <td class="num">60%</td>
 </tr>
 <tr>
 <td>K5a</td>
 <td>HR</td>
 <td>packed 32-bit stores</td>
-<td class="num">1,588.8</td>
+<td class="num">1,558.8</td>
 <td class="num">−10.3%</td>
-<td class="num">1.41×</td>
-<td class="num">67%</td>
+<td class="num">1.44×</td>
+<td class="num">68%</td>
 </tr>
 <tr>
 <td>K6a</td>
 <td>E&amp;S</td>
 <td>FC1 per-stage mbarriers</td>
-<td class="num">1,526.5</td>
+<td class="num">1,514.3</td>
 <td class="num">−1.7%</td>
-<td class="num">1.47×</td>
-<td class="num">69%</td>
+<td class="num">1.49×</td>
+<td class="num">70%</td>
 </tr>
 <tr>
 <td>K7b</td>
 <td>E&amp;S</td>
 <td>routing spread over the GPU</td>
-<td class="num">1,482.0</td>
+<td class="num">1,463.1</td>
 <td class="num">−4.5%</td>
-<td class="num">1.51×</td>
-<td class="num">72%</td>
+<td class="num">1.54×</td>
+<td class="num">73%</td>
 </tr>
 <tr>
 <td>K8a</td>
 <td>E&amp;S</td>
 <td>FC2 per-stage mbarriers</td>
-<td class="num">1,451.7</td>
+<td class="num">1,439.5</td>
 <td class="num">−2.3%</td>
-<td class="num">1.55×</td>
-<td class="num">73%</td>
+<td class="num">1.56×</td>
+<td class="num">74%</td>
 </tr>
 <tr>
 <td>K9b</td>
 <td>E&amp;S</td>
 <td>FC2 overlaps FC1's tail (PDL)</td>
-<td class="num">1,438.2</td>
+<td class="num">1,407.1</td>
 <td class="num">−1.9%</td>
-<td class="num">1.56×</td>
-<td class="num">74%</td>
+<td class="num">1.60×</td>
+<td class="num">75%</td>
 </tr>
 <tr>
 <td>K10a</td>
 <td>HR</td>
 <td>tile-contiguous weight layout</td>
-<td class="num">1,410.3</td>
+<td class="num">1,382.2</td>
 <td class="num">−0.7%</td>
-<td class="num">1.59×</td>
-<td class="num">75%</td>
+<td class="num">1.63×</td>
+<td class="num">77%</td>
 </tr>
 <tr>
 <td>K12a</td>
 <td>HR</td>
 <td>FC2 at 256 threads</td>
-<td class="num">1,372.8</td>
+<td class="num">1,362.0</td>
 <td class="num">−2.1%</td>
-<td class="num">1.64×</td>
-<td class="num">77%</td>
+<td class="num">1.65×</td>
+<td class="num">78%</td>
 </tr>
 <tr>
 <td>K14a, repacked weights</td>
 <td>HR</td>
 <td>skip padding rows</td>
-<td class="num">1,361.9</td>
+<td class="num">1,332.9</td>
 <td class="num">−1.4%</td>
-<td class="num">1.65×</td>
+<td class="num">1.69×</td>
+<td class="num">80%</td>
+</tr>
+<tr>
+<td>K14a, weights in place</td>
+<td>—</td>
+<td>K10a's second copy of the weights removed</td>
+<td class="num">1,356.8</td>
+<td class="num">—</td>
+<td class="num">1.66×</td>
 <td class="num">78%</td>
 </tr>
 <tr>
-<td><strong>K14a, weights in place</strong></td>
-<td>—</td>
-<td>K10a's second copy of the weights removed</td>
-<td class="num"><strong>1,388.0</strong></td>
-<td class="num">—</td>
+<td><strong>K14c</strong></td>
+<td>E&amp;S</td>
+<td>clean hand-off for the race checker</td>
+<td class="num"><strong>1,387.0</strong></td>
+<td class="num">+2.2%</td>
 <td class="num"><strong>1.62×</strong></td>
 <td class="num"><strong>76%</strong></td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>There are two K14a rows because the final kernel leaves out step K10a.</strong> K10a works on a second, reordered copy of the weights, and K12a and the first K14a row were built on top of it. The last row is the same K14a kernel reading the original weights, which is how vLLM stores them. It is 1.9% slower at this size, and it is the version the server ran. Everywhere else in this post, "K14a" means that last row unless the text says otherwise.</p>
+<p><strong>The last two rows turn the fastest kernel into the one to use:</strong></p>
+<ul>
+<li><strong>K14a, weights in place:</strong> K10a works on a second, reordered copy of the weights, and K12a and the first K14a row were built on top of it. This row is the same K14a kernel reading the original weights, which is how vLLM stores them. It is 1.8% slower at this size.</li>
+<li><strong>K14c:</strong> NVIDIA's race checker reports errors in K14a, and K14c is the same kernel without them. The fix makes it 2.2% slower than the row above. K14c is the final kernel, so its 1.62× is the result this post reports.</li>
+</ul>
 <p><strong>The table mixes two kinds of measurement:</strong></p>
 <ul>
-<li><strong>The µs, the multiples and the floor shares</strong> come from the final bench, which timed all kernels in one session (section 7). The last row was timed in a second session on the same GPU.</li>
-<li><strong>The step gain</strong> comes from that step's own interleaved test, run in A/B/B/A order (ABBA) against the kernel it started from, on the same GPU.</li>
+<li><strong>The µs, the multiples and the floor shares</strong> come from the final timing runs (section 7). All of them ran on one GPU on the same day.</li>
+<li><strong>The step gain</strong> comes from that step's own interleaved test, run in A/B/B/A order (ABBA) against the kernel it started from. K14c's comes from the final timing runs instead, where K14a and K14c took turns.</li>
 </ul>
 <p>The two can disagree for small steps. The ABBA test is the one that decided whether a step was kept.</p>
-<p><strong>Most of the later steps are too small for a single run to show.</strong> Single runs vary by about 2.5%, and every step from K6a on gains less than that, except K7b. The two smallest gains are K10a (−0.7%) and K14a (−1.4%). Both were kept on their ABBA tests. K14a's two rounds gave −0.92% and −0.97% as a geomean over the five shapes, with the same sign at every large shape.</p>
+<p><strong>Most of the later steps are too small for a single run to show.</strong> The step tests ran without the 3-second warm-up, and there a single run varies by about 2.5%. Every step from K6a on gains less than that, except K7b. The two smallest gains are K10a (−0.7%) and K14a (−1.4%). Both were kept on their ABBA tests. K14a's two rounds gave −0.92% and −0.97% as a geomean over the five shapes, with the same sign at every large shape.</p>
 <p><strong>K11, K13 and K15 are missing from the table because both attempts at each of them failed.</strong> They are described below, next to the steps they followed.</p>
-<h3 id="k0-a-plain-grouped-gemm-090-stock">K0: A Plain Grouped GEMM (0.90× Stock)</h3>
+<h3 id="k0-a-plain-grouped-gemm-091-stock">K0: A Plain Grouped GEMM (0.91× Stock)</h3>
 <p><strong>The starting point is four CuTe DSL kernels:</strong></p>
 <ul>
 <li><strong>Route:</strong> one block of 1,024 threads counts the tokens per expert and pads each expert's count to a multiple of 128 rows. It then writes the sorted pair list and a map from tiles to experts.</li>
@@ -744,9 +757,16 @@
 <p><em>Failed, K14b: software-pipelining <code>ldmatrix</code> and MMA across K tiles.</em> The stall it targeted did fall, but the number of instructions executed rose 12–20%.</p>
 <p><em>Failed, K15a: an L2 prefetch for FC2.</em> It saturated L2 and made FC2 3.8% slower.</p>
 <p><em>Failed, K15b: a persistent FC2.</em> The two CTAs on each SM fell into step with each other, so neither covered the other's waits.</p>
-<p><strong>The worklog stops here.</strong> The stopping rule was two steps in a row that fail or gain less than the noise, and K14 and K15 met it. K14a, reading the weights in place, is the final kernel.</p>
+<p><strong>The search for speed stops here.</strong> The stopping rule was two steps in a row that fail or gain less than the noise, and K14 and K15 met it.</p>
+<h3 id="k14c-a-buffer-hand-off-the-race-checker-accepts-es-22">K14c: A Buffer Hand-Off The Race Checker Accepts [E&amp;S]: +2.2%</h3>
+<ul>
+<li><strong>Problem:</strong> <code>racecheck</code> in NVIDIA's compute-sanitizer reports errors in K14a. A race is when two threads use the same memory without the right synchronisation. The errors point at the per-stage mbarriers from steps K6a and K8a, which signal that a buffer in shared memory has been filled. No wrong output has been seen from K14a, but correct outputs don't prove that there is no race.</li>
+<li><strong>Change:</strong> each thread waits for its own loads with <code>cp.async.wait_group</code>, and then the whole block waits at one barrier. Everything else is K14a, reading the weights in place.</li>
+<li><strong>Result:</strong> the race checker reports no errors, and the output is bit for bit the same. The price is speed at the large shapes. K14c takes 0.2% / 0.1% / 2.2% / 2.4% longer than K14a at 2,048 / 4,096 / 7,646 / 8,192 tokens.</li>
+</ul>
+<p><strong>K14c is the final kernel.</strong> It is the one step in this section that was kept although it made the kernel slower.</p>
 <h3 id="where-the-time-goes-in-k14a">Where The Time Goes In K14a</h3>
-<p><strong>These numbers come from a 200 kHz Nsight Systems trace of GPU metrics for the 7,646-token call.</strong> They average 522 fully sampled calls. The trace was taken with the repacked version of K14a, and its median call took 1,320 µs:</p>
+<p><strong>These numbers come from a 200 kHz Nsight Systems trace of GPU metrics for the 7,646-token call.</strong> They average 522 fully sampled calls. The trace was taken with the repacked version of K14a, before the last two rows of the table above, and its median call took 1,320 µs:</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
 <tr>
@@ -822,18 +842,16 @@
 <li>It stays correct when a recorded CUDA graph is replayed with new routing. This catches a kernel that quietly reuses routing from an earlier call.</li>
 </ul>
 <p><strong>The check itself is tested too.</strong> Two deliberately broken kernels must fail it: one has gate and up swapped, and the other drops an expert. If either passed, the check would be too loose.</p>
-<p><strong>K14a passes with room to spare.</strong> The timing runs described in section 7 also measured its error at all five benchmark shapes, and the worst relative L2 error is 0.0032. The limit is 0.01, and stock scores the same 0.0032.</p>
-<p><strong>NVIDIA's race checker reports errors in K14a, so the repo also has a version without them.</strong> A race is when two threads use the same memory without the right synchronisation, and <code>racecheck</code> in compute-sanitizer looks for that. Its errors point at the per-stage mbarriers from steps K6a and K8a. No wrong output has been seen from K14a, but correct outputs don't prove that there is no race. The second version, K14c, waits for its loads with <code>cp.async.wait_group</code> and one block-wide barrier instead:</p>
+<p><strong>K14c passes with room to spare.</strong> The timing runs described in section 7 also measured its error at all five benchmark shapes, and the worst relative L2 error is 0.0032. The limit is 0.01, and stock scores the same 0.0032.</p>
+<p><strong>K14c also passes NVIDIA's race checker.</strong> The step K14c in section 5 explains why this needed a change to the kernel. Two results back it up:</p>
 <ul>
-<li>The race checker reports no errors in it, at nine batch sizes that cover every tile size.</li>
-<li>Its output is bit for bit the same as K14a's, on the five benchmark shapes and on 26,806 random batches.</li>
-<li>It also reads the weights in place. It is as fast as K14a at 2,048 and 4,096 tokens, and 2–3% slower at 7,646 and 8,192. At 7,646 tokens it is 1.58× faster than stock, where K14a is 1.62×.</li>
+<li><strong>The race checker reports no errors</strong> at nine batch sizes that cover every tile size the kernel uses. When the wait or the barrier is taken out of K14c on purpose, the checker reports errors again, so it does catch this mistake.</li>
+<li><strong>The output is bit for bit the same as K14a's,</strong> on the five benchmark shapes and on 26,806 random batches.</li>
 </ul>
-<p>Every other timing in this post is K14a's.</p>
 <h3 id="the-one-test-scored-differently">The One Test Scored Differently</h3>
-<p><strong>The scaled inputs are judged on relative L2 error alone.</strong> This test takes a 2,048-token input and multiplies it by 8, then by 1/8. K14a scores 0.0032 on both, the same as stock. The elementwise tolerance isn't used as a pass mark here because it doesn't work for the scaled-up input:</p>
+<p><strong>The scaled inputs are judged on relative L2 error alone.</strong> This test takes a 2,048-token input and multiplies it by 8, then by 1/8. K14c scores 0.0032 on both, the same as stock. The elementwise tolerance isn't used as a pass mark here because it doesn't work for the scaled-up input:</p>
 <ul>
-<li><strong>Every kernel goes over it.</strong> Each kernel in section 5, from the first plain version (K0) to K14a, exceeds the tolerance on about 392K of the 4.2M output values. The existing kernels exceed it too, stock included.</li>
+<li><strong>Every kernel goes over it.</strong> Each kernel in section 5, from the first plain version (K0) to K14c, exceeds the tolerance on about 392K of the 4.2M output values. The existing kernels exceed it too, stock included.</li>
 <li><strong>The cause is BF16 rounding, not a bug.</strong> A reference written to round to BF16 exactly where the kernels have to also goes over.</li>
 <li><strong>The fixed 0.01 is too small for this input.</strong> It was sized for inputs at normal scale. When the inputs are 8 times larger, the rounding errors grow with them, but the 0.01 stays the same.</li>
 </ul>
@@ -842,10 +860,10 @@
 <p><strong>The output is the same, bit for bit, in two ways:</strong></p>
 <ul>
 <li><strong>From one step to the next.</strong> Each kernel step in section 5, from K1 on, produces exactly the same output bits as the step it was built from, unless its write-up there says otherwise.</li>
-<li><strong>From one run to the next.</strong> Running K14a twice gives identical output. Its sums always add up in the same order, and it never uses floating-point atomics, which can add in a different order on each run.</li>
+<li><strong>From one run to the next.</strong> Running K14c twice gives identical output. Its sums always add up in the same order, and it never uses floating-point atomics, which can add in a different order on each run.</li>
 </ul>
 <h3 id="checks-inside-the-running-server">Checks Inside The Running Server</h3>
-<p><strong>The kernel was also checked inside the running server, against stock and tuned Triton.</strong> The table has one row for each of two checks:</p>
+<p><strong>The kernel was also checked inside the running server, against stock and tuned Triton.</strong> These servers ran K14a. K14c gives exactly the same bits on the inputs captured there, so the results hold for it too. The table has one row for each of two checks:</p>
 <ul>
 <li><strong>Answer quality:</strong> LongBench-v2 is a long-context question-answering benchmark. It was run on 200 of its questions, with the model's thinking mode off.</li>
 <li><strong>Numerical error:</strong> each kernel's MoE output is compared with an FP32 recomputation of the same layer, at four of the model's 40 layers. The inputs are real. They were captured inside the K14a server while it processed a 48K-token prompt.</li>
@@ -888,78 +906,81 @@
 </ul>
 <h2 id="7-methodology">7. Methodology</h2>
 <h3 id="how-each-time-is-measured">How Each Time Is Measured</h3>
-<p><strong>Every time in this post is measured the same way:</strong></p>
+<p><strong>The final timing runs all measure a call the same way:</strong></p>
 <ul>
 <li><strong>What is timed:</strong> one MoE call is recorded as a CUDA graph and replayed 50 times. The median is reported, along with the 10th and 90th percentiles (p10 and p90).</li>
 <li><strong>Cold cache:</strong> before each replay, a pass that reads 512 MiB clears the L2 cache, so no replay gets a head start from data the previous one left behind. That pass is not timed.</li>
-<li><strong>Clock and power:</strong> the SM clock is locked at 2,250 MHz, and the card's power limit is 600 W.</li>
+<li><strong>Warm-up:</strong> the call is replayed for 3 seconds before the timed replays. Without that, the first calls can run up to 5% slower than the settled speed.</li>
+<li><strong>Clock and power:</strong> the SM clock is locked at 2,250 MHz, which sets the highest speed the card may use. The card also has a 600 W power limit, and at the larger shapes most kernels reach it during the warm-up. The card then lowers its clock on its own. At 7,646 tokens the clock had settled at about 2,000 MHz for K14c and 2,220 MHz for stock by the end of the warm-up, so the limit costs K14c more than it costs stock.</li>
 <li><strong>Inputs:</strong> the weights are random BF16 from a fixed seed. The routing is real. It comes from the routing trace described in section 2, which records which experts real prompts picked.</li>
 </ul>
-<p><strong>The numbers in sections 1, 4 and 5 come from two sessions on a single GPU:</strong></p>
+<p><strong>The numbers in sections 1, 4 and 5 come from one GPU on one day:</strong></p>
 <ul>
-<li><strong>The final bench:</strong> all 11 baseline variants and all 13 kernel steps ran twice, once in order and once in reverse. Between the two rounds, no kernel step moved by more than 2.5% and no baseline by more than 0.9%.</li>
-<li><strong>The in-place session:</strong> K14a reading the weights in place ran twice in the same way, next to stock, tuned Triton and the repacked K14a. Those three came out within 0.2% of the final bench, so the two sessions can be compared.</li>
+<li><strong>The runs:</strong> each kernel ran 6 times, always in a fresh process. In every round, the kernels ran once in order and once in reverse.</li>
+<li><strong>The number reported:</strong> it is the mean of the runs' medians.</li>
+<li><strong>The spread:</strong> at a given shape, one baseline's slowest and fastest runs were never more than 0.4% apart. For the kernel steps the gap was up to 0.4%.</li>
+<li><strong>What wasn't repeated:</strong> each step's ABBA test, the profiles and the microbenchmarks come from earlier sessions without the 3-second warm-up. An ABBA test compares two kernels under the same conditions, so the missing warm-up affects both.</li>
 </ul>
 <p>The summary files give the p10–p90 range for every cell.</p>
-<p><strong>Each step's gain comes from its own test, because timing noise is real on this card.</strong> The same kernel varied by up to about 2.5% from one run to the next, and two cards of the same model differed by about 4.5% at the large shapes. Two rules keep that noise out of the gains:</p>
+<p><strong>Each step's gain comes from its own test, because timing noise is real on this card.</strong> Without the 3-second warm-up, the same kernel varied by up to about 2.5% from one run to the next, and two cards of the same model differed by about 4.5% at the large shapes. Two rules keep that noise out of the gains:</p>
 <ul>
 <li><strong>Old and new kernels are interleaved.</strong> They run in the order old, new, new, old, and the whole sequence is done twice. This is called an "ABBA" test.</li>
 <li><strong>Both kernels run on one GPU in one session.</strong> Speed-ups are never worked out from times on two different GPUs.</li>
 </ul>
 <p><strong>Every candidate was also profiled at two shapes with Nsight Compute.</strong> The profile records what the warps were waiting on, how busy the tensor cores and memory were, L2 traffic, occupancy, and which instructions the time went to. Nsight Compute runs kernels one at a time, so it can't show two kernels overlapping. Where overlap mattered, Nsight Systems timelines or <code>%globaltimer</code> timestamps were used instead.</p>
 <h3 id="does-the-clock-lock-flatter-the-result">Does The Clock Lock Flatter The Result?</h3>
-<p><strong>No, the result also holds at default clocks.</strong> Every other timing uses a locked clock, as NVIDIA's CUTLASS profiling guidance recommends, along with the normal power limit. To check that the lock isn't helping K14a, the 7,646-token shape was also run without it, on a second RTX PRO 6000 Blackwell Server Edition:</p>
+<p><strong>No, the result also holds at default clocks.</strong> Every other timing uses a locked clock, as NVIDIA's CUTLASS profiling guidance recommends, along with the normal power limit. To check that the lock isn't helping K14c, the 7,646-token shape was also run without it, on the same card:</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
 <tr>
 <th>Kernel, default clocks</th>
 <th class="num">µs per call at 7,646 tokens</th>
-<th class="num">K14a is faster by</th>
+<th class="num">K14c is faster by</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>K14a</strong></td>
-<td class="num"><strong>1,413.4</strong></td>
+<td><strong>K14c</strong></td>
+<td class="num"><strong>1,358.5</strong></td>
 <td class="num"></td>
 </tr>
 <tr>
 <td>Stock</td>
-<td class="num">2,257.8</td>
-<td class="num">1.60×</td>
+<td class="num">2,189.8</td>
+<td class="num">1.61×</td>
 </tr>
 <tr>
 <td>FlashInfer cuTile, autotuned</td>
-<td class="num">2,186.2</td>
-<td class="num">1.55×</td>
+<td class="num">2,133.6</td>
+<td class="num">1.57×</td>
 </tr>
 <tr>
 <td>FlashInfer Frost, autotuned</td>
-<td class="num">2,085.1</td>
-<td class="num">1.48×</td>
+<td class="num">2,049.4</td>
+<td class="num">1.51×</td>
 </tr>
 <tr>
 <td>Tuned Triton</td>
-<td class="num">2,072.8</td>
-<td class="num">1.47×</td>
+<td class="num">2,012.8</td>
+<td class="num">1.48×</td>
 </tr>
 <tr>
 <td>SonicMoE</td>
-<td class="num">2,035.2</td>
-<td class="num">1.44×</td>
+<td class="num">1,989.6</td>
+<td class="num">1.46×</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>The speed-ups are close to the locked ones.</strong> Against stock it is 1.60×, where the locked runs gave 1.62×. On this card the clock settled near 2,300 MHz without the lock, only 2% above it, so the times themselves barely changed. The other kernels vary more from run to run without the lock, by up to 5.4%, so small differences between them mean little here.</p>
+<p><strong>The speed-ups are close to the locked ones.</strong> Against stock it is 1.61×, where the locked runs gave 1.62×. Without the lock, the card's 600 W power limit decides the clock. By the end of the warm-up it had settled at about 2,000 MHz for K14c and 2,340 MHz for stock. Every kernel took 2–5% less time than with the lock, and each kernel's runs stayed within 0.2% of each other.</p>
 <h3 id="cross-check-with-flashinfers-own-benchmark-tool">Cross-Check With FlashInfer's Own Benchmark Tool</h3>
-<p><strong>FlashInfer's benchmark tool was run to check the harness, on the second card and at the same locked clock.</strong> The command is <code>benchmarks/flashinfer_benchmark.py --routine unified_moe</code> (v0.7.6, commit <code>ebf047a4</code>), set up as follows:</p>
+<p><strong>FlashInfer's benchmark tool was run to check the harness, on the same card and at the same locked clock.</strong> The command is <code>benchmarks/flashinfer_benchmark.py --routine unified_moe</code> (v0.7.8, commit <code>00fe7abc</code>), set up as follows:</p>
 <ul>
 <li><strong>Model shape:</strong> BF16, hidden 2,048, intermediate 512, 256 experts, top-8, SwiGLU.</li>
 <li><strong>Backends:</strong> CUTLASS, cuTile and cuDNN Frost, each with and without <code>--autotune</code>.</li>
 <li><strong>Timing:</strong> the tool times a CUDA graph with a cold L2, as the harness does.</li>
 <li><strong>Routing:</strong> the tool makes its own inputs and deals out rows in turn (round-robin). Every expert gets the same number of rows (8 × tokens ÷ 256, give or take one), so all 256 experts are busy and none is overloaded. Real routing looks nothing like that, and the skewed 7,646-token chunk from section 4 can't be set up in the tool at all.</li>
 </ul>
-<p>K14a isn't a backend in the tool. Instead, this repo's harness timed K14a, stock and tuned Triton on the tool's exact inputs (<code>bench/balanced_bench.py</code>), in the same session.</p>
+<p>K14c isn't a backend in the tool. Instead, this repo's harness timed K14c, stock and tuned Triton on the tool's exact inputs (<code>bench/balanced_bench.py</code>), in the same session.</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
 <tr>
@@ -975,60 +996,60 @@
 <td>FlashInfer tool: CUTLASS</td>
 <td class="num">1,307</td>
 <td class="num">1,627</td>
-<td class="num">2,800</td>
+<td class="num">2,799</td>
 <td class="num">2,869</td>
 </tr>
 <tr>
 <td>FlashInfer tool: cuTile</td>
 <td class="num">1,285</td>
 <td class="num">1,503</td>
-<td class="num">2,240</td>
-<td class="num">2,324</td>
+<td class="num">2,242</td>
+<td class="num">2,325</td>
 </tr>
 <tr>
 <td>FlashInfer tool: cuDNN Frost</td>
 <td class="num">1,315</td>
 <td class="num">1,530</td>
-<td class="num">1,940</td>
-<td class="num">1,994</td>
+<td class="num">1,941</td>
+<td class="num">1,995</td>
 </tr>
 <tr>
 <td>Harness: stock, as vLLM runs it</td>
-<td class="num">1,312.3</td>
-<td class="num">1,539.7</td>
-<td class="num">2,123.1</td>
-<td class="num">2,191.8</td>
+<td class="num">1,312.2</td>
+<td class="num">1,539.0</td>
+<td class="num">2,120.5</td>
+<td class="num">2,196.8</td>
 </tr>
 <tr>
 <td>Harness: tuned Triton</td>
-<td class="num">1,236.7</td>
-<td class="num">1,416.4</td>
-<td class="num">1,855.2</td>
-<td class="num">1,906.0</td>
+<td class="num">1,236.4</td>
+<td class="num">1,416.6</td>
+<td class="num">1,861.6</td>
+<td class="num">1,914.2</td>
 </tr>
 <tr>
-<td>Harness: <strong>K14a</strong></td>
-<td class="num"><strong>1,148.4</strong></td>
-<td class="num"><strong>1,231.4</strong></td>
-<td class="num"><strong>1,475.5</strong></td>
-<td class="num"><strong>1,521.3</strong></td>
+<td>Harness: <strong>K14c</strong></td>
+<td class="num"><strong>1,148.0</strong></td>
+<td class="num"><strong>1,232.1</strong></td>
+<td class="num"><strong>1,478.0</strong></td>
+<td class="num"><strong>1,513.1</strong></td>
 </tr>
 <tr>
-<td>K14a vs the best backend in FlashInfer's tool</td>
+<td>K14c vs the best backend in FlashInfer's tool</td>
 <td class="num">1.12×</td>
 <td class="num">1.22×</td>
 <td class="num">1.31×</td>
-<td class="num">1.31×</td>
+<td class="num">1.32×</td>
 </tr>
 <tr>
-<td>K14a vs the best of everything measured</td>
+<td>K14c vs the best of everything measured</td>
 <td class="num">1.08×</td>
 <td class="num">1.15×</td>
 <td class="num">1.26×</td>
-<td class="num">1.25×</td>
+<td class="num">1.27×</td>
 </tr>
 <tr>
-<td>K14a, share of the rung-3 floor</td>
+<td>K14c, share of the rung-3 floor</td>
 <td class="num">98%</td>
 <td class="num">94%</td>
 <td class="num">81%</td>
@@ -1038,10 +1059,10 @@
 </table></div>
 <p><strong>The table shows four things:</strong></p>
 <ul>
-<li><strong>The two timers agree.</strong> On the same FlashInfer backends, the harness and the tool are within 0.4% of each other for CUTLASS and Frost, and within 2.2% for cuTile.</li>
-<li><strong>The <code>--autotune</code> flag made no difference.</strong> It changed the times by 1 µs at most.</li>
-<li><strong>K14a's lead is smaller when routing is even.</strong> At 7,646 tokens it is 1.31× faster than the best FlashInfer backend, against 1.50× on real routing. The likely reason is that two of the steps in section 5 target uneven routing. K3a gives each expert a smaller last tile so less padding is computed, and K14a skips the padding rows altogether. Both pay off most when one expert takes half the rows, and even routing never does that.</li>
-<li><strong>Stock as vLLM runs it beats the tool's CUTLASS.</strong> At 7,646 tokens it takes 2,123 µs against 2,800 µs, which is 24% less time. The reason is that vLLM's start-up warm-up picks different tactics (precompiled kernel variants).</li>
+<li><strong>The two timers agree.</strong> On the same FlashInfer backends, the harness and the tool are within 0.5% of each other for CUTLASS and Frost, and within 2.1% for cuTile.</li>
+<li><strong>The <code>--autotune</code> flag made almost no difference.</strong> It changed the times by 6 µs at most.</li>
+<li><strong>K14c's lead is smaller when routing is even.</strong> At 7,646 tokens it is 1.31× faster than the best FlashInfer backend, against 1.51× on real routing. The likely reason is that two of the steps in section 5 target uneven routing. K3a gives each expert a smaller last tile so less padding is computed, and K14a skips the padding rows altogether. Both pay off most when one expert takes half the rows, and even routing never does that.</li>
+<li><strong>Stock as vLLM runs it beats the tool's CUTLASS.</strong> At 7,646 tokens it takes 2,121 µs against 2,799 µs, which is 24% less time. The reason is that vLLM's start-up warm-up picks different tactics (precompiled kernel variants).</li>
 </ul>
 <p>The data is in the repo under <code>results/flashinfer-tool/</code>.</p>
 <h3 id="versions">Versions</h3>
@@ -1060,11 +1081,11 @@
 </tr>
 <tr>
 <td>SM clock</td>
-<td>locked at 2,250 MHz for every timing run except the default-clock row</td>
+<td>locked at 2,250 MHz for every timing run except the default-clock row; the 600 W power limit can lower it further</td>
 </tr>
 <tr>
 <td>Driver</td>
-<td>595.112.07; 620.85.02 for the runs on the second card</td>
+<td>620.85.02 for the timings and server runs; 595.112.07 for the microbenchmarks, profiles and each step's ABBA test, which ran on another card of the same model</td>
 </tr>
 <tr>
 <td>CUDA</td>
@@ -1084,7 +1105,7 @@
 </tr>
 <tr>
 <td>FlashInfer</td>
-<td>flashinfer-python 0.7.6 (jit-cache 0.7.6+cu130); benchmark tool from the v0.7.6 tag (<code>ebf047a4</code>)</td>
+<td>flashinfer-python 0.7.8 (jit-cache 0.7.8+cu130) for the timings, with the benchmark tool from the v0.7.8 tag (<code>00fe7abc</code>); 0.7.6 for the server runs and the profiles of the baselines</td>
 </tr>
 <tr>
 <td>SonicMoE / QuACK</td>
@@ -1111,7 +1132,7 @@
 <ul>
 <li><strong>Server:</strong> vLLM at commit <code>f247de72b</code>, with the whole model on that one GPU (tensor parallel 1). It uses BF16 weights and KV cache, a 128K context, CUDA graphs for batches up to 64, and HiSparse attention. Prefill is split into chunks of 8,192 tokens.</li>
 <li><strong>Load:</strong> 61 users all send a request at the same moment, from a load generator on the same machine. Each one sends a 126K-token prompt and asks for 4,096 output tokens.</li>
-<li><strong>K14a:</strong> it is plugged into vLLM through a small local plugin (<code>bench/e2e/plugin/moe_candidate</code>), not as a FlashInfer backend. The plugin sends prefill-sized MoE calls (65 to 8,192 tokens) to K14a and leaves the small decode calls on tuned Triton.</li>
+<li><strong>K14c:</strong> it is plugged into vLLM through a small local plugin (<code>bench/e2e/plugin/moe_candidate</code>), not as a FlashInfer backend. The plugin sends prefill-sized MoE calls (65 to 8,192 tokens) to K14c and leaves the small decode calls on tuned Triton.</li>
 </ul>
 <p><strong>The columns in the results table mean the following:</strong></p>
 <ul>
@@ -1135,50 +1156,50 @@
 <tbody>
 <tr>
 <td>Stock</td>
-<td>177.9 s [177.8–178.1]</td>
-<td>352.7 s [351.7–354.2]</td>
-<td>93.9 ms [92.9–94.8]</td>
-<td>432 [431–434]</td>
-<td>5.53 s [5.52–5.54]</td>
+<td>180.1 s [179.7–181.0]</td>
+<td>355.5 s [355.1–356.1]</td>
+<td>95.1 ms [93.7–95.9]</td>
+<td>427 [426–429]</td>
+<td>5.63 s [5.54–5.74]</td>
 </tr>
 <tr>
 <td>Tuned Triton</td>
-<td>174.6 s [174.2–175.2]</td>
-<td>345.2 s [344.4–346.4]</td>
-<td>92.1 ms [91.0–92.8]</td>
-<td>439 [434–444]</td>
-<td>5.47 s [5.38–5.63]</td>
+<td>176.8 s [176.0–178.2]</td>
+<td>348.6 s [347.4–350.0]</td>
+<td>94.6 ms [92.3–96.0]</td>
+<td>431 [428–433]</td>
+<td>5.43 s [5.43–5.44]</td>
 </tr>
 <tr>
-<td><strong>K14a on prefill</strong></td>
-<td><strong>161.1 s [161.1–161.2]</strong></td>
-<td><strong>321.9 s [319.9–323.0]</strong></td>
-<td><strong>91.0 ms [89.5–92.0]</strong></td>
-<td><strong>456 [454–460]</strong></td>
-<td><strong>5.03 s [4.95–5.17]</strong></td>
+<td><strong>K14c on prefill</strong></td>
+<td><strong>163.6 s [162.9–164.7]</strong></td>
+<td><strong>323.3 s [322.8–323.9]</strong></td>
+<td><strong>91.1 ms [90.1–91.6]</strong></td>
+<td><strong>452 [449–455]</strong></td>
+<td><strong>5.01 s [4.98–5.02]</strong></td>
 </tr>
 <tr>
-<td>K14a vs stock</td>
-<td>−9.4%</td>
-<td>−8.8%</td>
-<td>−3.1%</td>
-<td>+5.5%</td>
+<td>K14c vs stock</td>
+<td>−9.2%</td>
 <td>−9.0%</td>
+<td>−4.3%</td>
+<td>+5.9%</td>
+<td>−11.1%</td>
 </tr>
 <tr>
-<td>K14a vs tuned Triton</td>
-<td>−7.7%</td>
-<td>−6.8%</td>
-<td>−1.2%</td>
-<td>+3.9%</td>
-<td>−8.0%</td>
+<td>K14c vs tuned Triton</td>
+<td>−7.5%</td>
+<td>−7.2%</td>
+<td>−3.8%</td>
+<td>+4.9%</td>
+<td>−7.8%</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>K14a makes the same card do more work:</strong></p>
+<p><strong>K14c makes the same card do more work:</strong></p>
 <ul>
-<li><strong>Users wait less.</strong> The prefill phase, which sets how long users wait, is about 9% shorter than with stock. In all three runs, K14a's TTFT is lower than every run of stock and of tuned Triton.</li>
-<li><strong>The card produces more.</strong> It serves the same 61 users with 5.5% more output per second than stock, which is about 5% less GPU time per output token.</li>
+<li><strong>Users wait less.</strong> The prefill phase, which sets how long users wait, is about 9% shorter than with stock. In all three runs, K14c's TTFT is lower than every run of stock and of tuned Triton.</li>
+<li><strong>The card produces more.</strong> It serves the same 61 users with 5.9% more output per second than stock, which is about 6% less GPU time per output token.</li>
 <li><strong>Time per output token drops a little, even though this kernel doesn't touch decode.</strong> The most likely reason is that decode tokens share steps with prefill chunks, and those steps are now shorter. Steady decode speed is within 1% across setups.</li>
 </ul>
 <p><strong>Two things don't change.</strong> How many users fit on one card is still set by KV-cache memory, and decode speed stays the same.</p>
@@ -1190,29 +1211,29 @@
 <tr>
 <th>At 7,646 tokens</th>
 <th class="num">Its time per call</th>
-<th>Saved per call by K14a (1,388.0 µs)</th>
+<th>Saved per call by K14c (1,387.0 µs)</th>
 <th>Predicted cut in the slowest user's wait</th>
 <th class="num">Measured cut</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Against stock</td>
-<td class="num">2,247.1 µs</td>
-<td>about 859 µs</td>
-<td>about 34.5 s</td>
-<td class="num">30.9 s</td>
+<td>Against stock (FlashInfer 0.7.6, as in the server)</td>
+<td class="num">2,250.4 µs</td>
+<td>about 863 µs</td>
+<td>about 34.7 s</td>
+<td class="num">32.2 s</td>
 </tr>
 <tr>
 <td>Against tuned Triton</td>
-<td class="num">2,050.1 µs</td>
-<td>about 662 µs</td>
-<td>about 26.6 s</td>
-<td class="num">23.3 s</td>
+<td class="num">2,057.4 µs</td>
+<td>about 670 µs</td>
+<td>about 27.0 s</td>
+<td class="num">25.3 s</td>
 </tr>
 </tbody>
 </table></div>
-<p>The measured cut against stock is about 10% short of the prediction. The estimate treats every step as the same chunk size, so it checks the size of the gain, not the exact figure.</p>
+<p>The measured cut against stock is about 7% short of the prediction. The estimate treats every step as the same chunk size, so it checks the size of the gain, not the exact figure.</p>
 <h2 id="9-limits-and-lessons">9. Limits And Lessons</h2>
 <h3 id="limits">Limits</h3>
 <p><strong>This work covers a narrow case.</strong> It's for sm_120 only, BF16 only, this one MoE shape, and prefill only. It hasn't been run on the Workstation or Max-Q editions, on other sm_120 cards, or at other shapes.</p>
@@ -1260,7 +1281,7 @@
 <tbody>
 <tr>
 <td>Correctness gate</td>
-<td><code>python bench/check_prefill.py kernels/cute_dsl/K14a_prefill_given_layout.py</code></td>
+<td><code>python bench/check_prefill.py kernels/cute_dsl/K14c_prefill_given_layout.py</code></td>
 </tr>
 <tr>
 <td>Same gate as pytest</td>
@@ -1271,8 +1292,8 @@
 <td><code>python bench/race_check.py kernels/cute_dsl/K14c_prefill_given_layout.py</code></td>
 </tr>
 <tr>
-<td>The section 1 and 4 tables (every baseline and step, 2 rounds)</td>
-<td><code>scripts/final_bench.sh &lt;gpu&gt;</code></td>
+<td>The section 1 and 4 tables (every baseline and step, 6 runs each)</td>
+<td><code>ROUNDS=6 scripts/final_bench.sh &lt;gpu&gt;</code></td>
 </tr>
 <tr>
 <td>Default-clock row</td>
@@ -1284,7 +1305,7 @@
 </tr>
 <tr>
 <td>Nsight Compute for one call</td>
-<td><code>tools/ncu.sh --nvtx --nvtx-include "moe/" --set full -o profiles/K14a/s2 python bench/profile_target.py file:kernels/cute_dsl/K14a_prefill_given_layout.py 2</code></td>
+<td><code>tools/ncu.sh --nvtx --nvtx-include "moe/" --set full -o profiles/K14c/s2 python bench/profile_target.py file:kernels/cute_dsl/K14c_prefill_given_layout.py 2</code></td>
 </tr>
 <tr>
 <td>Microbenchmarks</td>
@@ -1298,8 +1319,8 @@
 </table></div>
 <ol start="5">
 <li><strong>Compare with the section 1 table.</strong><ul>
-<li>On an RTX PRO 6000 Blackwell Server Edition at 2,250 MHz, your times should be within about 2.5% of it.</li>
-<li>Another card of the same model can be about 4.5% off in absolute time, but the ratios between kernels hold on any one card.</li>
+<li>On an RTX PRO 6000 Blackwell Server Edition at 2,250 MHz, your times should be within a few percent of it.</li>
+<li>Another card of the same model can be a few percent off in absolute time, but the ratios between kernels hold on any one card.</li>
 <li>Other editions will differ more.</li>
 </ul>
 </li>
