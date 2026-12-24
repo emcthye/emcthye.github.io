@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Decode, step by step, RTX PRO 6000 Blackwell Server Edition">
+<title>Decode, step by step, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" text-anchor="start" font-weight="600"  fill="#191919">Decode, step by step, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" text-anchor="start" font-weight="400"  fill="#666666">Layer 6, median of 20 samples per round. Clock locked at 2,250 MHz, L2 cache emptied before each sample.</text>
+<text x="40.0" y="655.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Source: results/kernel-bench/. Lower is better.</text>
+<line x1="100.0" y1="585.0" x2="950.0" y2="585.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="90.0" y="589.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">0</text>
+<line x1="100.0" y1="466.2" x2="950.0" y2="466.2" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="470.2" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">5</text>
+<line x1="100.0" y1="347.5" x2="950.0" y2="347.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="351.5" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">10</text>
+<line x1="100.0" y1="228.8" x2="950.0" y2="228.8" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="232.8" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">15</text>
+<line x1="100.0" y1="110.0" x2="950.0" y2="110.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="114.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">20</text>
+<text x="48.0" y="347.5" font-size="13" text-anchor="middle" font-weight="400" transform="rotate(-90 48.0 347.5)" fill="#666666">ms per call</text>
+<line x1="100.0" y1="454.6" x2="950.0" y2="454.6" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="960.0" y="458.6" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">XQA (vLLM): 5.49</text>
+<line x1="100.0" y1="462.0" x2="950.0" y2="462.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="960.0" y="476.6" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">FA2: 5.18</text>
+<line x1="100.0" y1="530.3" x2="950.0" y2="530.3" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="960.0" y="534.3" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">Floor: 2.30</text>
+<path d="M126.6,585.0 V209.3 Q126.6,205.3 130.6,205.3 H146.6 Q150.6,205.3 150.6,209.3 V585.0 Z" fill="#257de0"/>
+<text x="138.6" y="197.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">15.99</text>
+<text x="138.6" y="197.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">15.99</text>
+<text x="138.6" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A0</text>
+<path d="M203.9,585.0 V297.2 Q203.9,293.2 207.9,293.2 H223.9 Q227.9,293.2 227.9,297.2 V585.0 Z" fill="#257de0"/>
+<text x="215.9" y="285.2" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">12.29</text>
+<text x="215.9" y="285.2" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">12.29</text>
+<text x="215.9" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A1</text>
+<path d="M281.2,585.0 V444.6 Q281.2,440.6 285.2,440.6 H301.2 Q305.2,440.6 305.2,444.6 V585.0 Z" fill="#257de0"/>
+<text x="293.2" y="432.6" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">6.08</text>
+<text x="293.2" y="432.6" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">6.08</text>
+<text x="293.2" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A2</text>
+<path d="M358.5,585.0 V476.3 Q358.5,472.3 362.5,472.3 H378.5 Q382.5,472.3 382.5,476.3 V585.0 Z" fill="#257de0"/>
+<text x="370.5" y="464.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4.75</text>
+<text x="370.5" y="464.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">4.75</text>
+<text x="370.5" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A4</text>
+<path d="M435.7,585.0 V488.6 Q435.7,484.6 439.7,484.6 H455.7 Q459.7,484.6 459.7,488.6 V585.0 Z" fill="#257de0"/>
+<text x="447.7" y="476.6" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4.23</text>
+<text x="447.7" y="476.6" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">4.23</text>
+<text x="447.7" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A5</text>
+<path d="M513.0,585.0 V493.6 Q513.0,489.6 517.0,489.6 H533.0 Q537.0,489.6 537.0,493.6 V585.0 Z" fill="#257de0"/>
+<text x="525.0" y="481.6" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4.02</text>
+<text x="525.0" y="481.6" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">4.02</text>
+<text x="525.0" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A6</text>
+<path d="M590.3,585.0 V497.2 Q590.3,493.2 594.3,493.2 H610.3 Q614.3,493.2 614.3,497.2 V585.0 Z" fill="#257de0"/>
+<text x="602.3" y="485.2" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.87</text>
+<text x="602.3" y="485.2" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">3.87</text>
+<text x="602.3" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A7</text>
+<path d="M667.5,585.0 V506.0 Q667.5,502.0 671.5,502.0 H687.5 Q691.5,502.0 691.5,506.0 V585.0 Z" fill="#257de0"/>
+<text x="679.5" y="494.0" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.49</text>
+<text x="679.5" y="494.0" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">3.49</text>
+<text x="679.5" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A8</text>
+<path d="M744.8,585.0 V511.3 Q744.8,507.3 748.8,507.3 H764.8 Q768.8,507.3 768.8,511.3 V585.0 Z" fill="#257de0"/>
+<text x="756.8" y="499.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.27</text>
+<text x="756.8" y="499.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">3.27</text>
+<text x="756.8" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A9</text>
+<path d="M822.1,585.0 V514.3 Q822.1,510.3 826.1,510.3 H842.1 Q846.1,510.3 846.1,514.3 V585.0 Z" fill="#257de0"/>
+<text x="834.1" y="502.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.14</text>
+<text x="834.1" y="502.3" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">3.14</text>
+<text x="834.1" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A12</text>
+<path d="M899.4,585.0 V514.8 Q899.4,510.8 903.4,510.8 H919.4 Q923.4,510.8 923.4,514.8 V585.0 Z" fill="#257de0"/>
+<text x="911.4" y="502.8" font-size="13" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.13</text>
+<text x="911.4" y="502.8" font-size="13" text-anchor="middle" font-weight="600"  fill="#191919">3.13</text>
+<text x="911.4" y="609.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">A13</text>
+<text x="525.0" y="631.0" font-size="12" text-anchor="middle" font-weight="400"  fill="#666666">Kept steps, in order. What each one changed is in the README.</text>
+</svg>

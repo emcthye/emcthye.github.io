@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="51 users with 190,000 tokens each, RTX PRO 6000 Blackwell Server Edition">
+<title>51 users with 190,000 tokens each, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" text-anchor="start" font-weight="600"  fill="#191919">51 users with 190,000 tokens each, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" text-anchor="start" font-weight="400"  fill="#666666">Muse Glimmer 1.5 30B in vLLM, 5 draft tokens. Median of 3 runs per arm; whiskers show the lowest and highest run.</text>
+<text x="40.0" y="655.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Source: results/server/. Every arm uses the same settings and differs only in the attention kernels.</text>
+<text x="46.0" y="122.0" font-size="15" text-anchor="start" font-weight="600"  fill="#191919">Decode step, ms</text>
+<text x="46.0" y="142.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Lower is better</text>
+<line x1="86.0" y1="555.0" x2="389.3" y2="555.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="76.0" y="559.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">0</text>
+<line x1="86.0" y1="426.7" x2="389.3" y2="426.7" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76.0" y="430.7" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">50</text>
+<line x1="86.0" y1="298.3" x2="389.3" y2="298.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76.0" y="302.3" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">100</text>
+<line x1="86.0" y1="170.0" x2="389.3" y2="170.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76.0" y="174.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">150</text>
+<path d="M124.6,555.0 V250.1 Q124.6,246.1 128.6,246.1 H144.6 Q148.6,246.1 148.6,250.1 V555.0 Z" fill="#8f8f8f"/>
+<line x1="136.6" y1="245.3" x2="136.6" y2="246.2" stroke="#191919" stroke-width="1"/>
+<line x1="132.6" y1="245.3" x2="140.6" y2="245.3" stroke="#191919" stroke-width="1"/>
+<line x1="132.6" y1="246.2" x2="140.6" y2="246.2" stroke="#191919" stroke-width="1"/>
+<text x="136.6" y="236.3" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">120.4</text>
+<text x="136.6" y="236.3" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">120.4</text>
+<text x="136.6" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">Stock</text>
+<path d="M225.7,555.0 V320.1 Q225.7,316.1 229.7,316.1 H245.7 Q249.7,316.1 249.7,320.1 V555.0 Z" fill="#257de0"/>
+<line x1="237.7" y1="315.9" x2="237.7" y2="316.3" stroke="#191919" stroke-width="1"/>
+<line x1="233.7" y1="315.9" x2="241.7" y2="315.9" stroke="#191919" stroke-width="1"/>
+<line x1="233.7" y1="316.3" x2="241.7" y2="316.3" stroke="#191919" stroke-width="1"/>
+<text x="237.7" y="306.9" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">93.1</text>
+<text x="237.7" y="306.9" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">93.1</text>
+<text x="237.7" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">A13</text>
+<text x="237.7" y="599.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">−22.7%</text>
+<path d="M326.8,555.0 V320.0 Q326.8,316.0 330.8,316.0 H346.8 Q350.8,316.0 350.8,320.0 V555.0 Z" fill="#257de0"/>
+<line x1="338.8" y1="315.9" x2="338.8" y2="316.1" stroke="#191919" stroke-width="1"/>
+<line x1="334.8" y1="315.9" x2="342.8" y2="315.9" stroke="#191919" stroke-width="1"/>
+<line x1="334.8" y1="316.1" x2="342.8" y2="316.1" stroke="#191919" stroke-width="1"/>
+<text x="338.8" y="306.9" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">93.1</text>
+<text x="338.8" y="306.9" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">93.1</text>
+<text x="338.8" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">A13 and Q5</text>
+<text x="338.8" y="599.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">−22.6%</text>
+<text x="419.3" y="122.0" font-size="15" text-anchor="start" font-weight="600"  fill="#191919">Output of all users, tokens per second</text>
+<text x="419.3" y="142.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Higher is better</text>
+<line x1="459.3" y1="555.0" x2="762.7" y2="555.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="449.3" y="559.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">0</text>
+<line x1="459.3" y1="426.7" x2="762.7" y2="426.7" stroke="#e7e7e7" stroke-width="1"/>
+<text x="449.3" y="430.7" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">500</text>
+<line x1="459.3" y1="298.3" x2="762.7" y2="298.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="449.3" y="302.3" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">1,000</text>
+<line x1="459.3" y1="170.0" x2="762.7" y2="170.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="449.3" y="174.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">1,500</text>
+<path d="M497.9,555.0 V272.0 Q497.9,268.0 501.9,268.0 H517.9 Q521.9,268.0 521.9,272.0 V555.0 Z" fill="#8f8f8f"/>
+<line x1="509.9" y1="267.7" x2="509.9" y2="269.2" stroke="#191919" stroke-width="1"/>
+<line x1="505.9" y1="267.7" x2="513.9" y2="267.7" stroke="#191919" stroke-width="1"/>
+<line x1="505.9" y1="269.2" x2="513.9" y2="269.2" stroke="#191919" stroke-width="1"/>
+<text x="509.9" y="258.7" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">1,118</text>
+<text x="509.9" y="258.7" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">1,118</text>
+<text x="509.9" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">Stock</text>
+<path d="M599.0,555.0 V194.4 Q599.0,190.4 603.0,190.4 H619.0 Q623.0,190.4 623.0,194.4 V555.0 Z" fill="#257de0"/>
+<line x1="611.0" y1="188.8" x2="611.0" y2="191.3" stroke="#191919" stroke-width="1"/>
+<line x1="607.0" y1="188.8" x2="615.0" y2="188.8" stroke="#191919" stroke-width="1"/>
+<line x1="607.0" y1="191.3" x2="615.0" y2="191.3" stroke="#191919" stroke-width="1"/>
+<text x="611.0" y="179.8" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">1,421</text>
+<text x="611.0" y="179.8" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">1,421</text>
+<text x="611.0" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">A13</text>
+<text x="611.0" y="599.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">+27.0%</text>
+<path d="M700.1,555.0 V184.6 Q700.1,180.6 704.1,180.6 H720.1 Q724.1,180.6 724.1,184.6 V555.0 Z" fill="#257de0"/>
+<line x1="712.1" y1="179.2" x2="712.1" y2="190.6" stroke="#191919" stroke-width="1"/>
+<line x1="708.1" y1="179.2" x2="716.1" y2="179.2" stroke="#191919" stroke-width="1"/>
+<line x1="708.1" y1="190.6" x2="716.1" y2="190.6" stroke="#191919" stroke-width="1"/>
+<text x="712.1" y="170.2" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">1,459</text>
+<text x="712.1" y="170.2" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">1,459</text>
+<text x="712.1" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">A13 and Q5</text>
+<text x="712.1" y="599.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">+30.4%</text>
+<text x="792.7" y="122.0" font-size="15" text-anchor="start" font-weight="600"  fill="#191919">Time until all users are decoding, minutes</text>
+<text x="792.7" y="142.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Lower is better</text>
+<line x1="832.7" y1="555.0" x2="1136.0" y2="555.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="822.7" y="559.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">0</text>
+<line x1="832.7" y1="426.7" x2="1136.0" y2="426.7" stroke="#e7e7e7" stroke-width="1"/>
+<text x="822.7" y="430.7" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">10</text>
+<line x1="832.7" y1="298.3" x2="1136.0" y2="298.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="822.7" y="302.3" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">20</text>
+<line x1="832.7" y1="170.0" x2="1136.0" y2="170.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="822.7" y="174.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">30</text>
+<path d="M871.2,555.0 V196.8 Q871.2,192.8 875.2,192.8 H891.2 Q895.2,192.8 895.2,196.8 V555.0 Z" fill="#8f8f8f"/>
+<line x1="883.2" y1="188.5" x2="883.2" y2="192.8" stroke="#191919" stroke-width="1"/>
+<line x1="879.2" y1="188.5" x2="887.2" y2="188.5" stroke="#191919" stroke-width="1"/>
+<line x1="879.2" y1="192.8" x2="887.2" y2="192.8" stroke="#191919" stroke-width="1"/>
+<text x="883.2" y="179.5" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">28.2</text>
+<text x="883.2" y="179.5" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">28.2</text>
+<text x="883.2" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">Stock</text>
+<path d="M972.3,555.0 V210.7 Q972.3,206.7 976.3,206.7 H992.3 Q996.3,206.7 996.3,210.7 V555.0 Z" fill="#257de0"/>
+<line x1="984.3" y1="205.4" x2="984.3" y2="206.9" stroke="#191919" stroke-width="1"/>
+<line x1="980.3" y1="205.4" x2="988.3" y2="205.4" stroke="#191919" stroke-width="1"/>
+<line x1="980.3" y1="206.9" x2="988.3" y2="206.9" stroke="#191919" stroke-width="1"/>
+<text x="984.3" y="196.4" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">27.1</text>
+<text x="984.3" y="196.4" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">27.1</text>
+<text x="984.3" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">A13</text>
+<text x="984.3" y="599.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">−3.8%</text>
+<path d="M1073.4,555.0 V300.8 Q1073.4,296.8 1077.4,296.8 H1093.4 Q1097.4,296.8 1097.4,300.8 V555.0 Z" fill="#257de0"/>
+<line x1="1085.4" y1="294.7" x2="1085.4" y2="297.2" stroke="#191919" stroke-width="1"/>
+<line x1="1081.4" y1="294.7" x2="1089.4" y2="294.7" stroke="#191919" stroke-width="1"/>
+<line x1="1081.4" y1="297.2" x2="1089.4" y2="297.2" stroke="#191919" stroke-width="1"/>
+<text x="1085.4" y="285.7" font-size="14" text-anchor="middle" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">20.1</text>
+<text x="1085.4" y="285.7" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">20.1</text>
+<text x="1085.4" y="579.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">A13 and Q5</text>
+<text x="1085.4" y="599.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">−28.7%</text>
+</svg>

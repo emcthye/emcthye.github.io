@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Decode attention, RTX PRO 6000 Blackwell Server Edition">
+<title>Decode attention, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" text-anchor="start" font-weight="600"  fill="#191919">Decode attention, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" text-anchor="start" font-weight="400"  fill="#666666">51 users with about 199,000 keys each. Layer 6, median of 20 samples per round. Clock locked at 2,250 MHz, L2 cache emptied before each sample.</text>
+<text x="40.0" y="655.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Source: results/kernel-bench/. Lower is better. Whiskers show the 10th to 90th percentile.</text>
+<line x1="100.0" y1="545.0" x2="1160.0" y2="545.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="90.0" y="549.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">0</text>
+<line x1="100.0" y1="466.0" x2="1160.0" y2="466.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="470.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">2</text>
+<line x1="100.0" y1="387.0" x2="1160.0" y2="387.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="391.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">4</text>
+<line x1="100.0" y1="308.0" x2="1160.0" y2="308.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="312.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">6</text>
+<line x1="100.0" y1="229.0" x2="1160.0" y2="229.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="233.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">8</text>
+<line x1="100.0" y1="150.0" x2="1160.0" y2="150.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="154.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">10</text>
+<text x="48.0" y="347.5" font-size="13" text-anchor="middle" font-weight="400" transform="rotate(-90 48.0 347.5)" fill="#666666">ms per call</text>
+<rect x="100" y="102" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="118.0" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">XQA, the kernel vLLM calls</text>
+<rect x="323.4" y="102" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="341.4" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">FA2, the fastest stock kernel</text>
+<rect x="567.5" y="102" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="585.5" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">A13</text>
+<line x1="632.2" y1="108.0" x2="650.2" y2="108.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="656.2" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">Floor</text>
+<path d="M238.7,545.0 V338.3 Q238.7,334.3 242.7,334.3 H258.7 Q262.7,334.3 262.7,338.3 V545.0 Z" fill="#f47230"/>
+<line x1="250.7" y1="332.3" x2="250.7" y2="334.5" stroke="#191919" stroke-width="1"/>
+<line x1="246.7" y1="332.3" x2="254.7" y2="332.3" stroke="#191919" stroke-width="1"/>
+<line x1="246.7" y1="334.5" x2="254.7" y2="334.5" stroke="#191919" stroke-width="1"/>
+<path d="M264.7,545.0 V423.6 Q264.7,419.6 268.7,419.6 H284.7 Q288.7,419.6 288.7,423.6 V545.0 Z" fill="#00b894"/>
+<line x1="276.7" y1="419.4" x2="276.7" y2="419.9" stroke="#191919" stroke-width="1"/>
+<line x1="272.7" y1="419.4" x2="280.7" y2="419.4" stroke="#191919" stroke-width="1"/>
+<line x1="272.7" y1="419.9" x2="280.7" y2="419.9" stroke="#191919" stroke-width="1"/>
+<path d="M290.7,545.0 V450.1 Q290.7,446.1 294.7,446.1 H310.7 Q314.7,446.1 314.7,450.1 V545.0 Z" fill="#257de0"/>
+<line x1="302.7" y1="445.8" x2="302.7" y2="446.2" stroke="#191919" stroke-width="1"/>
+<line x1="298.7" y1="445.8" x2="306.7" y2="445.8" stroke="#191919" stroke-width="1"/>
+<line x1="298.7" y1="446.2" x2="306.7" y2="446.2" stroke="#191919" stroke-width="1"/>
+<text x="322.7" y="450.1" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">2.50 ms</text>
+<text x="322.7" y="450.1" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">2.50 ms</text>
+<line x1="237.7" y1="470.0" x2="263.7" y2="470.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="263.7" y1="470.0" x2="289.7" y2="470.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="289.7" y1="470.0" x2="315.7" y2="470.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="276.7" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">4 tokens per user</text>
+<text x="276.7" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">2.13× faster than XQA</text>
+<text x="276.7" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">1.27× faster than FA2</text>
+<path d="M592.0,545.0 V332.1 Q592.0,328.1 596.0,328.1 H612.0 Q616.0,328.1 616.0,332.1 V545.0 Z" fill="#f47230"/>
+<line x1="604.0" y1="326.4" x2="604.0" y2="329.2" stroke="#191919" stroke-width="1"/>
+<line x1="600.0" y1="326.4" x2="608.0" y2="326.4" stroke="#191919" stroke-width="1"/>
+<line x1="600.0" y1="329.2" x2="608.0" y2="329.2" stroke="#191919" stroke-width="1"/>
+<path d="M618.0,545.0 V344.5 Q618.0,340.5 622.0,340.5 H638.0 Q642.0,340.5 642.0,344.5 V545.0 Z" fill="#00b894"/>
+<line x1="630.0" y1="340.2" x2="630.0" y2="340.7" stroke="#191919" stroke-width="1"/>
+<line x1="626.0" y1="340.2" x2="634.0" y2="340.2" stroke="#191919" stroke-width="1"/>
+<line x1="626.0" y1="340.7" x2="634.0" y2="340.7" stroke="#191919" stroke-width="1"/>
+<path d="M644.0,545.0 V425.5 Q644.0,421.5 648.0,421.5 H664.0 Q668.0,421.5 668.0,425.5 V545.0 Z" fill="#257de0"/>
+<line x1="656.0" y1="420.6" x2="656.0" y2="422.6" stroke="#191919" stroke-width="1"/>
+<line x1="652.0" y1="420.6" x2="660.0" y2="420.6" stroke="#191919" stroke-width="1"/>
+<line x1="652.0" y1="422.6" x2="660.0" y2="422.6" stroke="#191919" stroke-width="1"/>
+<text x="676.0" y="425.5" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.13 ms</text>
+<text x="676.0" y="425.5" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">3.13 ms</text>
+<line x1="591.0" y1="454.0" x2="617.0" y2="454.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="617.0" y1="454.0" x2="643.0" y2="454.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="643.0" y1="454.0" x2="669.0" y2="454.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="630.0" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">6 tokens per user</text>
+<text x="630.0" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">1.76× faster than XQA</text>
+<text x="630.0" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">1.66× faster than FA2</text>
+<path d="M945.3,545.0 V231.2 Q945.3,227.2 949.3,227.2 H965.3 Q969.3,227.2 969.3,231.2 V545.0 Z" fill="#f47230"/>
+<line x1="957.3" y1="226.7" x2="957.3" y2="227.4" stroke="#191919" stroke-width="1"/>
+<line x1="953.3" y1="226.7" x2="961.3" y2="226.7" stroke="#191919" stroke-width="1"/>
+<line x1="953.3" y1="227.4" x2="961.3" y2="227.4" stroke="#191919" stroke-width="1"/>
+<path d="M971.3,545.0 V344.2 Q971.3,340.2 975.3,340.2 H991.3 Q995.3,340.2 995.3,344.2 V545.0 Z" fill="#00b894"/>
+<line x1="983.3" y1="339.8" x2="983.3" y2="340.5" stroke="#191919" stroke-width="1"/>
+<line x1="979.3" y1="339.8" x2="987.3" y2="339.8" stroke="#191919" stroke-width="1"/>
+<line x1="979.3" y1="340.5" x2="987.3" y2="340.5" stroke="#191919" stroke-width="1"/>
+<path d="M997.3,545.0 V389.7 Q997.3,385.7 1001.3,385.7 H1017.3 Q1021.3,385.7 1021.3,389.7 V545.0 Z" fill="#257de0"/>
+<line x1="1009.3" y1="385.5" x2="1009.3" y2="386.1" stroke="#191919" stroke-width="1"/>
+<line x1="1005.3" y1="385.5" x2="1013.3" y2="385.5" stroke="#191919" stroke-width="1"/>
+<line x1="1005.3" y1="386.1" x2="1013.3" y2="386.1" stroke="#191919" stroke-width="1"/>
+<text x="1029.3" y="389.7" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4.03 ms</text>
+<text x="1029.3" y="389.7" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">4.03 ms</text>
+<line x1="944.3" y1="423.6" x2="970.3" y2="423.6" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="970.3" y1="423.6" x2="996.3" y2="423.6" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="996.3" y1="423.6" x2="1022.3" y2="423.6" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="983.3" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">8 tokens per user</text>
+<text x="983.3" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">2.00× faster than XQA</text>
+<text x="983.3" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">1.29× faster than FA2</text>
+<text x="630.0" y="633.0" font-size="12" text-anchor="middle" font-weight="400"  fill="#666666">The server checks 6 tokens per user: 5 drafts and the last accepted token</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="How close the kernels come to the card&apos;s limits, RTX PRO 6000 Blackwell Server Edition">
+<title>How close the kernels come to the card&apos;s limits, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" text-anchor="start" font-weight="600"  fill="#191919">How close the kernels come to the card&apos;s limits, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" text-anchor="start" font-weight="400"  fill="#666666">Tensor-core work per second against work per byte of cache read. Both axes are logarithmic. Layer 6, 6 tokens per user and 188,416 keys.</text>
+<text x="40.0" y="655.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Source: results/kernel-bench/ and results/microbench/. Higher is better.</text>
+<line x1="100.0" y1="575.0" x2="1030.0" y2="575.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="90.0" y="579.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">50</text>
+<line x1="100.0" y1="473.6" x2="1030.0" y2="473.6" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="477.6" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">100</text>
+<line x1="100.0" y1="372.2" x2="1030.0" y2="372.2" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="376.2" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">200</text>
+<line x1="100.0" y1="270.7" x2="1030.0" y2="270.7" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="274.7" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">400</text>
+<line x1="100.0" y1="169.3" x2="1030.0" y2="169.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="173.3" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">800</text>
+<text x="100.0" y="597.0" font-size="12" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">100</text>
+<text x="332.5" y="597.0" font-size="12" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">1,000</text>
+<text x="565.0" y="597.0" font-size="12" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">10,000</text>
+<text x="797.5" y="597.0" font-size="12" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">100,000</text>
+<text x="1030.0" y="597.0" font-size="12" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">1,000,000</text>
+<text x="565.0" y="621.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">Floating-point operations per byte read</text>
+<text x="48.0" y="342.5" font-size="13" text-anchor="middle" font-weight="400" transform="rotate(-90 48 342.5)" fill="#666666">TFLOP per second</text>
+<line x1="100.0" y1="410.6" x2="274.3" y2="158.1" stroke="#666666" stroke-width="2"/>
+<line x1="204.3" y1="259.5" x2="1030.0" y2="259.5" stroke="#666666" stroke-width="2"/>
+<line x1="274.3" y1="158.1" x2="1030.0" y2="158.1" stroke="#666666" stroke-width="2"/>
+<text x="1040.0" y="263.5" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">16-bit: 432</text>
+<text x="1040.0" y="162.1" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">8-bit: 864</text>
+<text x="110.0" y="436.6" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">Memory: 1,538 GB/s</text>
+<text x="110.0" y="436.6" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">Memory: 1,538 GB/s</text>
+<circle cx="223.9" cy="386.5" r="7" fill="#8f8f8f" stroke="#ffffff" stroke-width="2"/>
+<text x="237.9" y="402.5" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">XQA, decode: 181 (42% of its limit)</text>
+<text x="237.9" y="402.5" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">XQA, decode: 181 (42% of its limit)</text>
+<circle cx="223.9" cy="377.9" r="7" fill="#8f8f8f" stroke="#ffffff" stroke-width="2"/>
+<text x="237.9" y="377.9" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">FA2, decode: 192 (45% of its limit)</text>
+<text x="237.9" y="377.9" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">FA2, decode: 192 (45% of its limit)</text>
+<circle cx="223.9" cy="304.0" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="237.9" y="308.0" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">A13, decode: 319 (74% of its limit)</text>
+<text x="237.9" y="308.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">A13, decode: 319 (74% of its limit)</text>
+<circle cx="812.4" cy="337.7" r="7" fill="#8f8f8f" stroke="#ffffff" stroke-width="2"/>
+<text x="826.4" y="341.7" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">FA2, prefill: 253 (59% of its limit)</text>
+<text x="826.4" y="341.7" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">FA2, prefill: 253 (59% of its limit)</text>
+<circle cx="812.4" cy="305.2" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="826.4" y="309.2" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">P6, prefill: 316 (73% of its limit)</text>
+<text x="826.4" y="309.2" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">P6, prefill: 316 (73% of its limit)</text>
+<circle cx="812.3" cy="208.3" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="826.3" y="212.3" font-size="13" text-anchor="start" font-weight="400"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">Q5, prefill: 613 (71% of its limit)</text>
+<text x="826.3" y="212.3" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">Q5, prefill: 613 (71% of its limit)</text>
+</svg>

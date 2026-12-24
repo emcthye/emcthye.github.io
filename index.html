@@ -150,12 +150,23 @@
         <div class="section__head">
           <div>
             <span class="eyebrow">02 · Writing</span>
-            <h2 class="section__title" id="writing-title">Latest worklog</h2>
+            <h2 class="section__title" id="writing-title">Latest worklogs</h2>
           </div>
-          <a class="btn btn--sm" href="https://github.com/emcthye/moe-prefill-sm120" target="_blank" rel="noopener">
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-github"/></svg>Code and results
-          </a>
         </div>
+        <a class="card card--feature feature reveal" href="writing/muse-glimmer-attention-kernels/">
+          <div class="feature__text">
+            <div class="card__top"><span class="card__index"><time datetime="2026-12-24">24 Dec 2026</time> · GPU kernels</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+            <h3 class="card__title feature__title">1.66× faster decode and 2.42× faster prefill attention over a 4-bit cache on RTX PRO 6000 Blackwell Server Edition</h3>
+            <p class="card__body">When 51 users each hold a document of about 190,000 tokens, more than half of every decode step goes to attention over those documents. This worklog shows, step by step, how two new kernels for Muse Glimmer 1.5 30B made that attention faster than the fastest stock kernel, including the attempts that failed.</p>
+            <dl class="stats">
+              <div><dt>Decode step in vLLM</dt><dd>−22.6%</dd></div>
+              <div><dt>Time until all 51 users are decoding</dt><dd>−28.7%</dd></div>
+              <div><dt>Output tokens per second in vLLM</dt><dd>+30.4%</dd></div>
+            </dl>
+            <ul class="card__tags"><li class="chip">CuTe DSL</li><li class="chip">Muse Glimmer 1.5 30B</li><li class="chip">vLLM</li><li class="chip">FlashInfer</li></ul>
+          </div>
+          <img class="feature__img" src="writing/muse-glimmer-attention-kernels/social-card.png" alt="Bar charts of time per attention call. Decode: XQA 5.49 ms, FA2 5.18 ms, A13 3.13 ms. Prefill: FA2 24.84 ms, Q5 10.26 ms" width="1200" height="630" loading="lazy">
+        </a>
         <a class="card card--feature feature reveal" href="writing/moe-prefill-kernel/">
           <div class="feature__text">
             <div class="card__top"><span class="card__index"><time datetime="2026-12-22">22 Dec 2026</time> · GPU kernels · Agent-driven kernel optimisation</span><svg class="icon card__arrow" aria-hidden="true"><use href="#i-arrow"/></svg></div>

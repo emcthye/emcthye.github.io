@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.66× Faster Decode And 2.42× Faster Prefill Attention Over A 4-Bit Cache On RTX PRO 6000 Blackwell Server Edition · Jason Thye</title>
+  <meta name="description" content="Two attention kernels for Muse Glimmer 1.5 30B over a 4-bit cache on the RTX PRO 6000 Blackwell Server Edition: decode 1.66× and prefill 2.42× faster than the fastest stock kernel, step by step, with the failed attempts and the code to reproduce it.">
+  <meta name="author" content="Jason Thye">
+  <link rel="canonical" href="https://emcthye.github.io/writing/muse-glimmer-attention-kernels/">
+
+  <meta property="og:type" content="article">
+  <meta property="article:published_time" content="2026-12-24">
+  <meta property="og:title" content="1.66× Faster Decode And 2.42× Faster Prefill Attention Over A 4-Bit Cache On RTX PRO 6000 Blackwell Server Edition">
+  <meta property="og:description" content="Two attention kernels for Muse Glimmer 1.5 30B over a 4-bit cache on the RTX PRO 6000 Blackwell Server Edition: decode 1.66× and prefill 2.42× faster than the fastest stock kernel, step by step, with the failed attempts and the code to reproduce it.">
+  <meta property="og:url" content="https://emcthye.github.io/writing/muse-glimmer-attention-kernels/">
+  <meta property="og:image" content="https://emcthye.github.io/writing/muse-glimmer-attention-kernels/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Time per attention call: decode 5.18 ms with the fastest stock kernel and 3.13 ms with A13; prefill 24.84 ms with the stock kernel and 10.26 ms with Q5">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16x16.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="../../site.css" rel="stylesheet">
+  <link href="../../article.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav is-scrolled">
+    <div class="container nav__inner">
+      <a class="brand" href="../../" aria-label="Jason Thye, home">
+        <span class="brand__mark" aria-hidden="true">JT</span><span>Jason Thye</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a class="hide-sm" href="../../#writing">Writing</a>
+        <a class="hide-sm" href="../../#projects">Projects</a>
+        <a class="btn btn--sm" href="../../resume.html">Résumé</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <header class="article-head">
+      <div class="container">
+        <span class="eyebrow">Worklog · GPU kernels</span>
+        <h1>1.66× Faster Decode And 2.42× Faster Prefill Attention Over A <span style="white-space:nowrap">4-Bit</span> Cache On RTX PRO 6000 Blackwell Server Edition: A Worklog</h1>
+        <p class="article-head__by"><a href="../../">Jason Thye</a> · <time datetime="2026-12-24">24 December 2026</time> · File paths in this post refer to the code repo</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="https://github.com/emcthye/muse-glimmer-1.5-attention-sm120" target="_blank" rel="noopener">Code and results</a>
+          <a class="btn" href="https://github.com/emcthye/muse-glimmer-1.5-attention-sm120/releases/tag/v1.0" target="_blank" rel="noopener">Inputs and profiler reports</a>
+        </div>
+      </div>
+    </header>
+    <div class="container article">
+      <details class="toc" open>
+        <summary>Contents</summary>
+        <ol>
+<li><a href="#1-tldr">1. TL;DR</a></li>
+<li><a href="#2-the-problem">2. The Problem</a></li>
+<li><a href="#3-the-hardware">3. The Hardware</a></li>
+<li><a href="#4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</a></li>
+<li><a href="#5-the-worklog">5. The Worklog</a></li>
+<li><a href="#6-correctness">6. Correctness</a></li>
+<li><a href="#7-methodology">7. Methodology</a></li>
+<li><a href="#8-end-to-end-impact">8. End-To-End Impact</a></li>
+<li><a href="#9-limits-and-lessons">9. Limits And Lessons</a></li>
+<li><a href="#10-reproduce">10. Reproduce</a></li>
+        </ol>
+      </details>
+      <article class="prose">
+<h2 id="1-tldr">1. TL;DR</h2>
+<p>This is a worklog of two GPU kernels for the long-context attention of Muse Glimmer 1.5 30B, on one RTX PRO 6000 Blackwell Server Edition. Both read the 4-bit key-value cache that vLLM keeps for this model.</p>
+<ul>
+<li><strong>A13 is for decode.</strong> It checks the next few tokens of 51 users against each user's whole document.</li>
+<li><strong>Q5 is for prefill.</strong> It reads a prompt in chunks of 2,048 tokens. It multiplies in 8 bits instead of 16, so its output is close to the stock kernel's but not the same. FlashInfer already does this on two other Blackwell architectures.</li>
+</ul>
+<figure><a href="fig1-server.svg"><img src="fig1-server.svg" alt="Server result: decode step, output, and time until all users are decoding, for stock, A13, and A13 with Q5" width="1200" height="675" loading="lazy"></a><figcaption>Figure 1: the vLLM server with 51 users of about 190,000 tokens each. Each bar is the median of three runs. Data: <code>results/server/</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Time per call, one layer</th>
+<th>Kernel vLLM calls</th>
+<th>Fastest stock kernel</th>
+<th>This work</th>
+<th class="num">Against vLLM's choice</th>
+<th class="num">Against the fastest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decode, 51 users × 6 tokens</td>
+<td>XQA, 5.49 ms</td>
+<td>FA2, 5.18 ms</td>
+<td><strong>A13, 3.13 ms</strong></td>
+<td class="num">1.76×</td>
+<td class="num"><strong>1.66×</strong></td>
+</tr>
+<tr>
+<td>Prefill, 2,048 tokens over 188,416 keys</td>
+<td>FA2, 24.84 ms</td>
+<td>FA2, 24.84 ms</td>
+<td><strong>Q5, 10.26 ms</strong></td>
+<td class="num">2.42×</td>
+<td class="num"><strong>2.42×</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>In the server, a decode step takes 93.1 ms instead of 120.4 ms</strong> (−22.6%) with both kernels. Output for all users together rises from 1,118 to 1,459 tokens per second (+30.4%).</li>
+<li><strong>All 51 users are decoding after 20.1 minutes instead of 28.2</strong> (−28.7%), counted from the moment they all send their prompt.</li>
+<li><strong>The baseline was tuned first.</strong> vLLM's default for this model is to propose 15 tokens ahead per user. With 5, the stock server already goes from 530 to 1,118 tokens per second. Every comparison in this post starts from that tuned server.</li>
+<li><strong>The answers hold up.</strong> On 24 long documents, Q5's score differs from stock's by less than the check can measure, and it answers 959 of 960 questions where stock answers 960. With A13 and Q5 together, the server answers all 960.</li>
+<li><strong>The gain has a limit.</strong> When the context is only 2,048 tokens long, Q5 is slower than the stock kernel (0.29 ms against 0.21 ms).</li>
+</ul>
+<h2 id="2-the-problem">2. The Problem</h2>
+<h3 id="the-model-and-the-server">The Model And The Server</h3>
+<p><strong>The model is <a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-NVFP4" target="_blank" rel="noopener"><code>meta-models/Muse-Glimmer-1.5-30B-NVFP4</code></a>.</strong> It comes with a small second model, the drafter, that proposes the next few tokens. The large model then checks all the proposed tokens in one step and keeps the ones it agrees with. This is called speculative decoding.</p>
+<p><strong>The load is 51 users who each hold a document of about 190,000 tokens.</strong> That is a chosen load, not the most this server can take: it uses 61% of the cache. With 5 proposed tokens per user, a decode step handles 6 tokens per user, or 306 in all.</p>
+<p><strong>Thirteen of the model's layers attend to the whole document, and that is where the time goes.</strong> Without a clock lock, the stock decode kernel takes 5.12 ms per layer. Thirteen layers make 66.5 ms, which is 55% of a 120.4 ms decode step.</p>
+<h3 id="the-two-calls">The Two Calls</h3>
+<p><strong>An attention call compares each new token (a query) with every earlier token of its document (the keys), and mixes the stored values by how well they match.</strong> In FlashInfer's terms, both calls are paged group-query attention:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th></th>
+<th>Decode</th>
+<th>Prefill</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requests in one call</td>
+<td>51</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Query tokens per request</td>
+<td>6</td>
+<td>2,048</td>
+</tr>
+<tr>
+<td>Keys per request</td>
+<td>about 199,000</td>
+<td>up to 188,416</td>
+</tr>
+<tr>
+<td>Query heads, key-value heads, head size</td>
+<td>32, 2, 128</td>
+<td>32, 2, 128</td>
+</tr>
+<tr>
+<td>Cache</td>
+<td>NVFP4, pages of 64 tokens</td>
+<td>NVFP4, pages of 64 tokens</td>
+</tr>
+<tr>
+<td>Kernel vLLM calls on this card</td>
+<td>FlashInfer XQA</td>
+<td>FlashInfer FA2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The cache is in NVFP4, a 4-bit format.</strong> Every 16 values share one 8-bit scale. A kernel has to turn those 4-bit values back into something the GPU can multiply. This is called unpacking here, and much of the worklog is about it.</p>
+<p><strong>The two calls are limited by different things:</strong></p>
+<ul>
+<li><strong>Decode reads far more than fits in the GPU's cache.</strong> The keys and values of all users take 2.92 GB per layer, so each call has to read all of it from memory once.</li>
+<li><strong>Prefill works on one user.</strong> The 54 MB it needs fits in the GPU's 128 MiB L2 cache, so memory is hardly used and the multiplying decides the time.</li>
+</ul>
+<p><strong>The timed inputs are real.</strong> They are attention calls recorded from a vLLM server under this load. The recording was made with the pull request that added this model to vLLM, before it was merged. The server results in section 8 are from vLLM's main branch.</p>
+<h2 id="3-the-hardware">3. The Hardware</h2>
+<p><strong>The RTX PRO 6000 Blackwell Server Edition has 188 processors, called SMs, and 96 GB of GDDR7 memory.</strong> Its architecture name is sm_120. Every limit below was measured on a card of this model with the clock locked at 2,250 MHz:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Measured</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16-bit (BF16) multiply</td>
+<td>431.9 TFLOP/s</td>
+<td><code>microbench/mma.cu</code>: every SM multiplies, with nothing to load</td>
+</tr>
+<tr>
+<td>8-bit multiply</td>
+<td>863.8 TFLOP/s</td>
+<td><code>microbench/mma8.cu</code>: the same with 8-bit inputs</td>
+</tr>
+<tr>
+<td>Reading memory</td>
+<td>1,537.5 GB/s</td>
+<td><code>microbench/dram.cu</code>: reads a 2 GiB buffer, 16 times the L2 cache</td>
+</tr>
+<tr>
+<td>Reading the L2 cache</td>
+<td>up to 7,146 GB/s</td>
+<td><code>microbench/l2.cu</code>: reads a buffer that fits in the cache</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Three facts about this card shape the rest of the post:</strong></p>
+<ul>
+<li><strong>The 8-bit multiply is twice as fast as the 16-bit one.</strong> That is the whole reason for Q5.</li>
+<li><strong>Each SM has four schedulers, and each issues one instruction at a time.</strong> A scheduler that is busy unpacking can't start a multiply in the same moment.</li>
+<li><strong>A thread can use at most 255 registers.</strong> When a kernel needs more, the compiler moves values to a much slower area of memory, called the stack.</li>
+</ul>
+<h2 id="4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</h2>
+<h3 id="the-kernels-to-beat">The Kernels To Beat</h3>
+<p><strong>For decode there are two stock kernels, and vLLM doesn't call the faster one.</strong> vLLM sends this call to FlashInfer's XQA kernel. FlashInfer's FA2 kernel can run the same call and is faster at all three sizes tested. This post therefore compares A13 with both, and the title uses the harder comparison.</p>
+<figure><a href="fig2-decode.svg"><img src="fig2-decode.svg" alt="Decode time per call for XQA, FA2 and A13 at 4, 6 and 8 tokens per user" width="1200" height="675" loading="lazy"></a><figcaption>Figure 2: decode time per call for 51 users. Data: <code>results/kernel-bench/</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Tokens per user</th>
+<th class="num">XQA, µs</th>
+<th class="num">FA2, µs</th>
+<th class="num">A13, µs</th>
+<th class="num">A13 against XQA</th>
+<th class="num">A13 against FA2</th>
+<th class="num">Floor, µs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td class="num">5,491.7</td>
+<td class="num">5,178.3</td>
+<td class="num"><strong>3,126.2</strong></td>
+<td class="num">1.76×</td>
+<td class="num">1.66×</td>
+<td class="num">2,304.9</td>
+</tr>
+<tr>
+<td>8</td>
+<td class="num">8,046.6</td>
+<td class="num">5,185.5</td>
+<td class="num"><strong>4,032.5</strong></td>
+<td class="num">2.00×</td>
+<td class="num">1.29×</td>
+<td class="num">3,073.2</td>
+</tr>
+<tr>
+<td>4</td>
+<td class="num">5,334.0</td>
+<td class="num">3,174.4</td>
+<td class="num"><strong>2,504.7</strong></td>
+<td class="num">2.13×</td>
+<td class="num">1.27×</td>
+<td class="num">1,897.9</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The lead over FA2 is largest at 6 tokens per user, the size this server runs.</strong> FA2 takes the same time for 6 tokens as for 8, so at 6 it does work that isn't needed. At 4 and 8 tokens the lead is 1.27× and 1.29×.</p>
+<figure><a href="fig3-prefill.svg"><img src="fig3-prefill.svg" alt="Prefill time per call for FA2, P6 and Q5 at four context lengths" width="1200" height="675" loading="lazy"></a><figcaption>Figure 3: prefill time per call for one chunk of 2,048 tokens. P6 is the version of this work with exact 16-bit arithmetic. Data: <code>results/kernel-bench/</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Keys</th>
+<th class="num">FA2, µs</th>
+<th class="num">P6, exact, µs</th>
+<th class="num">Q5, 8-bit, µs</th>
+<th class="num">P6 against FA2</th>
+<th class="num">Q5 against FA2</th>
+<th class="num">Floor, 16-bit, µs</th>
+<th class="num">Floor, 8-bit, µs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>188,416</td>
+<td class="num">24,842.2</td>
+<td class="num">19,900.4</td>
+<td class="num"><strong>10,259.4</strong></td>
+<td class="num">1.25×</td>
+<td class="num">2.42×</td>
+<td class="num">14,555.2</td>
+<td class="num">7,277.6</td>
+</tr>
+<tr>
+<td>128K</td>
+<td class="num">16,999.4</td>
+<td class="num">13,605.9</td>
+<td class="num"><strong>7,018.5</strong></td>
+<td class="num">1.25×</td>
+<td class="num">2.42×</td>
+<td class="num">9,942.1</td>
+<td class="num">4,971.0</td>
+</tr>
+<tr>
+<td>64K</td>
+<td class="num">8,595.5</td>
+<td class="num">6,887.4</td>
+<td class="num"><strong>3,563.5</strong></td>
+<td class="num">1.25×</td>
+<td class="num">2.41×</td>
+<td class="num">5,010.8</td>
+<td class="num">2,505.4</td>
+</tr>
+<tr>
+<td>2K</td>
+<td class="num">207.9</td>
+<td class="num">207.8</td>
+<td class="num">291.8</td>
+<td class="num">1.00×</td>
+<td class="num">0.71×</td>
+<td class="num">79.6</td>
+<td class="num">39.8</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Each baseline was checked at its best setting:</strong></p>
+<ul>
+<li><strong>FA2 for decode</strong> splits a long request over several blocks. Running without a split and four fixed split sizes were all slower than its default, at 4, 6 and 8 tokens.</li>
+<li><strong>XQA</strong> is called exactly as vLLM calls it.</li>
+<li><strong>FlashInfer's version</strong> makes no difference: 0.7.7 and 0.7.8 give the same times for XQA decode and FA2 prefill.</li>
+<li><strong>Other FlashInfer kernels for this card</strong> were ruled out. They either can't read a 4-bit cache or can't check several proposed tokens per user.</li>
+</ul>
+<h3 id="the-fastest-possible-time">The Fastest Possible Time</h3>
+<p><strong>The floor is the least time a call could take on this card.</strong> It is the time for the multiplying alone, or the time for reading the cache once, whichever is longer. Both use the measured limits from section 3.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th class="num">Multiplying alone</th>
+<th class="num">Reading alone</th>
+<th class="num">Floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decode, 6 tokens per user</td>
+<td class="num">2,304.9 µs</td>
+<td class="num">1,898.0 µs</td>
+<td class="num">2,304.9 µs</td>
+</tr>
+<tr>
+<td>Prefill, 188,416 keys, 16-bit</td>
+<td class="num">14,555.2 µs</td>
+<td class="num">35.3 µs</td>
+<td class="num">14,555.2 µs</td>
+</tr>
+<tr>
+<td>Prefill, 188,416 keys, 8-bit</td>
+<td class="num">7,277.6 µs</td>
+<td class="num">35.3 µs</td>
+<td class="num">7,277.6 µs</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>For decode the two times are close,</strong> so a fast kernel has to read and multiply at the same time. A decode kernel at the floor would keep the memory busy 82% of the time.</p>
+<p><strong>This is how close each kernel gets, as a share of its floor.</strong> At 100% the kernel would run at the floor:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Decode, 6 tokens</th>
+<th class="num">Share</th>
+<th>Prefill, 188,416 keys</th>
+<th class="num">Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XQA</td>
+<td class="num">42%</td>
+<td>FA2</td>
+<td class="num">59%</td>
+</tr>
+<tr>
+<td>FA2</td>
+<td class="num">45%</td>
+<td>P6, exact</td>
+<td class="num">73%</td>
+</tr>
+<tr>
+<td><strong>A13</strong></td>
+<td class="num"><strong>74%</strong></td>
+<td><strong>Q5, against the 8-bit floor</strong></td>
+<td class="num"><strong>71%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<figure><a href="fig6-roofline.svg"><img src="fig6-roofline.svg" alt="Tensor-core work per second of each kernel against the measured limits of the card" width="1200" height="675" loading="lazy"></a><figcaption>Figure 4: useful multiply work per second, against the card's measured limits. Data: <code>results/kernel-bench/</code> and <code>results/microbench/</code>.</figcaption></figure>
+<h3 id="prior-work">Prior Work</h3>
+<p><strong>Two of the ideas in A13 were already published.</strong> FlashInfer's experimental <code>balanced_gqa_decode</code> reads each part of the cache once per request for all of its query tokens. It also spreads requests of different lengths over the whole card. Steps A1 and A2 below use the same two ideas. That kernel reads a 16-bit cache and doesn't support this GPU, so it can't serve as a baseline here.</p>
+<p><strong>The idea behind Q5 was already in use too.</strong> FlashInfer ships prefill kernels that read a 4-bit cache and multiply in 8 bits, for the Blackwell architectures sm_100 and sm_103. This card is sm_120, and those kernels aren't built for it. Section 5 shows what they round, next to Q5.</p>
+<p><strong>Other related work:</strong></p>
+<ul>
+<li><strong><a href="https://github.com/flashinfer-ai/flashinfer/pull/10152" target="_blank" rel="noopener">FlashInfer 10152</a></strong> proposes decode over a paged 4-bit cache for an older architecture, sm_90, with a page layout of its own.</li>
+<li><strong><a href="https://github.com/flashinfer-ai/flashinfer/issues/4858" target="_blank" rel="noopener">FlashInfer 4858</a></strong> asks for paged prefill on this GPU with 8-bit multiplies, over a cache that isn't compressed.</li>
+<li><strong>FlashInfer's <code>deco_attention</code></strong> reads a 4-bit cache on this GPU for image generation, but that cache isn't paged.</li>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/75696" target="_blank" rel="noopener">vLLM 75696</a></strong> added this model to vLLM.</li>
+</ul>
+<h2 id="5-the-worklog">5. The Worklog</h2>
+<h3 id="how-to-read-the-steps">How To Read The Steps</h3>
+<p><strong>Each step changes one thing, picked from measurements of the step before it.</strong> The expected gain was written down first. The new kernel was then checked for correctness and speed, and it was kept only if it was better.</p>
+<p><strong>There are three ladders:</strong></p>
+<ul>
+<li><strong>A0 to A13</strong> is decode. Times are for 51 users and 6 tokens per user.</li>
+<li><strong>P0 to P6</strong> is prefill with exact 16-bit arithmetic. Times are for 188,416 keys.</li>
+<li><strong>Q1 to Q5</strong> continues from P6 with the 8-bit multiply, at the same size.</li>
+</ul>
+<p><strong>One number comes up in most steps: how busy the multiply units are.</strong> Time can only fall by keeping them busier or by giving them less to do. All counters are from NVIDIA's profiler and are listed in <code>results/profiles/summary.md</code>. Figures given in clock cycles were measured while the kernels were developed. They are recorded in the comments of the kernel files or in <code>results/failed-attempts.md</code>.</p>
+<h3 id="decode-a0-to-a13">Decode: A0 To A13</h3>
+<figure><a href="fig4-decode-ladder.svg"><img src="fig4-decode-ladder.svg" alt="Decode time per call after each kept step" width="1200" height="675" loading="lazy"></a><figcaption>Figure 5: decode time after each kept step. Data: <code>results/kernel-bench/</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Change</th>
+<th class="num">µs</th>
+<th class="num">Step gain</th>
+<th class="num">Against XQA</th>
+<th class="num">Share of the floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XQA</td>
+<td>The kernel vLLM calls</td>
+<td class="num">5,491.7</td>
+<td class="num"></td>
+<td class="num">1.00×</td>
+<td class="num">42%</td>
+</tr>
+<tr>
+<td>FA2</td>
+<td>The fastest stock kernel</td>
+<td class="num">5,178.3</td>
+<td class="num"></td>
+<td class="num">1.06×</td>
+<td class="num">45%</td>
+</tr>
+<tr>
+<td>A0</td>
+<td>Plain version</td>
+<td class="num">15,988.7</td>
+<td class="num"></td>
+<td class="num">0.34×</td>
+<td class="num">14%</td>
+</tr>
+<tr>
+<td>A1</td>
+<td>Read each key once per user</td>
+<td class="num">12,288.0</td>
+<td class="num">−23.1%</td>
+<td class="num">0.45×</td>
+<td class="num">19%</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Equal work for every SM</td>
+<td class="num">6,080.5</td>
+<td class="num">−50.5%</td>
+<td class="num">0.90×</td>
+<td class="num">38%</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Fetch and unpack the next page during the multiply</td>
+<td class="num">4,746.2</td>
+<td class="num">−21.9%</td>
+<td class="num">1.16×</td>
+<td class="num">49%</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Equal multiply work for each scheduler</td>
+<td class="num">4,227.0</td>
+<td class="num">−10.9%</td>
+<td class="num">1.30×</td>
+<td class="num">55%</td>
+</tr>
+<tr>
+<td>A6</td>
+<td>Unpacking goes to the less busy threads</td>
+<td class="num">4,016.1</td>
+<td class="num">−5.0%</td>
+<td class="num">1.37×</td>
+<td class="num">57%</td>
+</tr>
+<tr>
+<td>A7</td>
+<td>Cheaper unpacking</td>
+<td class="num">3,866.6</td>
+<td class="num">−3.7%</td>
+<td class="num">1.42×</td>
+<td class="num">60%</td>
+</tr>
+<tr>
+<td>A8</td>
+<td>Two bulk copies per page</td>
+<td class="num">3,494.9</td>
+<td class="num">−9.6%</td>
+<td class="num">1.57×</td>
+<td class="num">66%</td>
+</tr>
+<tr>
+<td>A9</td>
+<td>Skip a rescale that isn't needed</td>
+<td class="num">3,272.7</td>
+<td class="num">−6.4%</td>
+<td class="num">1.68×</td>
+<td class="num">70%</td>
+</tr>
+<tr>
+<td>A12</td>
+<td>Hand pages over in the way that suits the number of tokens</td>
+<td class="num">3,143.7</td>
+<td class="num">−3.9%</td>
+<td class="num">1.75×</td>
+<td class="num">73%</td>
+</tr>
+<tr>
+<td><strong>A13</strong></td>
+<td>Find the row maximum in one exchange</td>
+<td class="num"><strong>3,126.2</strong></td>
+<td class="num">−0.6%</td>
+<td class="num"><strong>1.76×</strong></td>
+<td class="num"><strong>74%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why XQA leaves so much time unused.</strong> XQA starts one block of threads for each user and token, and the times suggest that one block fills an SM:</p>
+<ul>
+<li>With 6 tokens there are 306 blocks for 188 SMs. The first 188 run, then the other 118 run while 70 SMs have nothing to do.</li>
+<li>The time therefore moves in whole waves. Four tokens (204 blocks) and six tokens (306 blocks) both need two waves and take 5.3 and 5.5 ms. Eight tokens (408 blocks) need three and take 8.0 ms.</li>
+<li>The multiply units are busy 43% of the time.</li>
+</ul>
+<p><strong>A0: the plain version (0.34×).</strong> It gives each block one user, one token and one key-value head. Every key is therefore unpacked six times, once per token. The multiply units are busy only 14% of the time.</p>
+<p><strong>A1: read each key once per user (−23.1%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> six tokens of the same user read the same keys, and each unpacks them again.</li>
+<li><strong>Change:</strong> one block now handles all six tokens and unpacks each key once.</li>
+<li><strong>Result:</strong> the instruction count fell from 6.8 to 2.4 billion. But there are now only 102 blocks for 188 SMs, so nearly half the card has no work.</li>
+</ul>
+<p><strong>A2: equal work for every SM (−50.5%), the largest step.</strong></p>
+<ul>
+<li><strong>Problem:</strong> the idle SMs that A1 left behind.</li>
+<li><strong>Change:</strong> all pages of all users are put in one long line, and the line is cut into 188 equal pieces. The cut is worked out on the GPU for every call, so it stays right when the document lengths change.</li>
+<li><strong>Result:</strong> the SMs are now active 98% of the time, up from 51%. A2 is still slower than XQA.</li>
+</ul>
+<p><strong>A4: fetch and unpack the next page during the multiply (−21.9%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> each page was fetched, unpacked and multiplied one after the other, so the multiply units waited.</li>
+<li><strong>Change:</strong> the threads work in two halves. While one half multiplies the current page, the other prepares the next one. Then they swap.</li>
+<li><strong>Result:</strong> this is the first step faster than both stock kernels.</li>
+<li><strong>There is no A3 in the table</strong> because it read a copy of the cache in another layout. A4 is the same kernel, reading vLLM's own cache pages where they are.</li>
+</ul>
+<p><strong>A5: equal multiply work for each scheduler (−10.9%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> six tokens don't divide evenly over an SM's four schedulers. Two of them had twice the work of the others. The timing showed it: six tokens took 4,746 µs, almost as long as eight (4,808 µs).</li>
+<li><strong>Change:</strong> four tokens stay whole. The other two are each cut in half by keys, which gives every scheduler the same share.</li>
+<li><strong>Result:</strong> six tokens now take 4,227 µs. Eight tokens divide evenly already and didn't gain.</li>
+</ul>
+<p><strong>A6: unpacking goes to the less busy threads (−5.0%).</strong> After A5, some threads on each scheduler multiply more than others. A6 gives the unpacking to the ones that multiply less. The gain was smaller than hoped, because the unpacking of a page comes in two fixed pieces that can't be split evenly.</p>
+<p><strong>A7: cheaper unpacking (−3.7%).</strong> This step takes over the shorter unpacking code found in the prefill ladder (P6 below). It needs 3.4 instructions per value instead of 5.5. The gain was again smaller than expected, and that was informative: the threads had mostly been waiting for the next page's data to arrive.</p>
+<p><strong>A8: two bulk copies per page (−9.6%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> fetching one page took 768 small copy instructions, spread over all the threads that unpack.</li>
+<li><strong>Change:</strong> one thread now starts two hardware bulk copies per page, and the hardware does the rest.</li>
+<li><strong>Result:</strong> the multiply units went from 60% to 66% busy.</li>
+</ul>
+<p><strong>A9: skip a rescale that isn't needed (−6.4%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> the running result has to be rescaled whenever a page contains a better match than all pages before it. The kernel rescaled after every page, even when nothing had changed.</li>
+<li><strong>Change:</strong> a group of threads now skips the rescale when none of its rows has a new maximum.</li>
+<li><strong>Result:</strong> the multiply units went from 66% to 71% busy, and the output is still the same bit for bit.</li>
+</ul>
+<p><em>Failed attempt, A10: reorder the two groups of threads so that one always multiplies while the other unpacks.</em> A page took 4,517 cycles instead of 4,422. The idle time was real, but it couldn't be filled. Unpacking and multiplying share the same schedulers, so moving a multiply next to the unpacking slows both.</p>
+<p><strong>A12: hand pages over in the way that suits the number of tokens (−3.9%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> at the end of each page, all threads of a block waited for each other.</li>
+<li><strong>The first attempt failed (A11).</strong> It replaced that wait with a separate signal per page. This was faster at 6 tokens per user but slower at 4, and the task asked for one method for every number of tokens.</li>
+<li><strong>Change:</strong> the number of tokens is known when the kernel is compiled, so A12 picks the better method for each number. At 4 tokens it keeps the old one.</li>
+<li><strong>Result:</strong> at 6 tokens the kernel also stopped using the stack completely.</li>
+</ul>
+<p><strong>A13: find the row maximum in one exchange (−0.6%).</strong> Four threads have to agree on the largest value in a row. They now do it in one round of exchanges instead of two. This gain is about the size of the timing spread on layer 6. On layers 0 and 12 it is 1.1%, and there the ranges of A12 and A13 don't overlap.</p>
+<p><em>Failed attempt, the first form of A13: work on one part's softmax while the next part multiplies.</em> It was 4% to 16% slower. It needs about 24 more registers than the 254 in use, so values moved to the stack.</p>
+<h3 id="prefill-with-exact-arithmetic-p0-to-p6">Prefill With Exact Arithmetic: P0 To P6</h3>
+<figure><a href="fig5-prefill-ladder.svg"><img src="fig5-prefill-ladder.svg" alt="Prefill time per call after each kept step" width="1200" height="675" loading="lazy"></a><figcaption>Figure 6: prefill time after each kept step, for both prefill ladders. Data: <code>results/kernel-bench/</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Change</th>
+<th class="num">µs</th>
+<th class="num">Step gain</th>
+<th class="num">Against FA2</th>
+<th class="num">Share of the floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FA2</td>
+<td>The kernel vLLM calls</td>
+<td class="num">24,842.2</td>
+<td class="num"></td>
+<td class="num">1.00×</td>
+<td class="num">59%</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Plain version</td>
+<td class="num">32,974.8</td>
+<td class="num"></td>
+<td class="num">0.75×</td>
+<td class="num">44%</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>One unpacked page serves 16 groups of rows, not 4</td>
+<td class="num">34,773.0</td>
+<td class="num">+5.5%</td>
+<td class="num">0.71×</td>
+<td class="num">42%</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Equal work for every SM</td>
+<td class="num">23,646.2</td>
+<td class="num">−32.0%</td>
+<td class="num">1.05×</td>
+<td class="num">62%</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>Read vLLM's cache pages in place</td>
+<td class="num">23,643.1</td>
+<td class="num">0.0%</td>
+<td class="num">1.05×</td>
+<td class="num">62%</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>Fetch the next page ahead</td>
+<td class="num">22,494.2</td>
+<td class="num">−4.9%</td>
+<td class="num">1.10×</td>
+<td class="num">65%</td>
+</tr>
+<tr>
+<td><strong>P6</strong></td>
+<td>Cheaper unpacking</td>
+<td class="num"><strong>19,900.4</strong></td>
+<td class="num">−11.5%</td>
+<td class="num"><strong>1.25×</strong></td>
+<td class="num"><strong>73%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>P0: the plain version (0.75×).</strong> Each block handles 64 rows of the chunk and one head. Every block unpacks every page for itself, so the card unpacks the same page many times.</p>
+<p><strong>P1: one unpacked page serves 16 groups of rows (+5.5%, slower).</strong> The number of instructions halved, from 22.7 to 10.8 billion. But the blocks became so large that only one fits on an SM. With 256 blocks for 188 SMs, 68 ran in a second wave while 120 SMs were idle. It was kept because the next step removes exactly that problem.</p>
+<p><strong>P2: equal work for every SM (−32.0%).</strong> This is the same idea as A2. The SMs went from 68% to 99% active, and this is the first prefill step faster than FA2.</p>
+<p><em>Failed attempt, P3: let the groups of threads drift apart, so that one can multiply while another does something else.</em> It was 3% to 8% slower. Each thread uses all 255 registers, so only two groups fit on a scheduler. One group alone can start a multiply every 27 cycles, and two together every 17.</p>
+<p><strong>P4: read vLLM's cache pages in place (0.0%).</strong> The first steps read a copy of the cache in another layout. This step removes the copy, so that the kernel can run in the server. It wasn't meant to be faster.</p>
+<p><strong>P5: fetch the next page ahead (−4.9%).</strong> The packed bytes of the next page are now fetched while the current page is multiplied. The number of stack accesses also fell, from 267 to 60 million.</p>
+<p><strong>P6: cheaper unpacking (−11.5%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> turning one 4-bit value into a 16-bit one took about 11.5 instructions.</li>
+<li><strong>Change:</strong> the new code looks up four values at a time with byte-shuffle instructions, then scales them in pairs. It takes about 2.7 instructions per value.</li>
+<li><strong>Result:</strong> the values are exactly the same, and the multiply units went from 65% to 73% busy.</li>
+</ul>
+<p><strong>P6 is where exact arithmetic stopped.</strong> The multiplying alone takes 14.6 ms with 16-bit numbers, and P6 takes 19.9 ms. A much faster kernel needed a cheaper multiply.</p>
+<h3 id="prefill-with-an-8-bit-multiply-q1-to-q5">Prefill With An 8-Bit Multiply: Q1 To Q5</h3>
+<p><strong>The idea is to round the numbers to 8 bits just before multiplying them.</strong> This card multiplies 8-bit numbers twice as fast as 16-bit ones. Four things are rounded: the queries, the keys, the values and the attention weights. The stored cache doesn't change, and all sums stay in 32 bits.</p>
+<p><strong>FlashInfer already does the same on other GPUs.</strong> FlashInfer 0.7.8 has 33 builds of a prefill kernel for this cache format, all for sm_100 or sm_103. They round the same four things as Q5, to the same 8-bit format (E4M3). The table compares the two, and its links go to FlashInfer's source:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Part of the kernel</th>
+<th>FlashInfer 0.7.8 on sm_100 and sm_103</th>
+<th>Q5 on sm_120</th>
+<th>Same?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Queries</td>
+<td>8 bits, <a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/flashinfer/cake_fmha.py#L9228-L9234" target="_blank" rel="noopener">already rounded by the caller</a></td>
+<td>8 bits, rounded inside the kernel</td>
+<td>Same format, different place</td>
+</tr>
+<tr>
+<td>Keys and values</td>
+<td>4-bit number times its scale, <a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L322-L324" target="_blank" rel="noopener">rounded once to 8 bits</a></td>
+<td>4-bit number times its scale, rounded once to 8 bits</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Softmax</td>
+<td><a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L1030-L1038" target="_blank" rel="noopener">32 bits</a></td>
+<td>32 bits</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Attention weights</td>
+<td><a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L1089-L1090" target="_blank" rel="noopener">Rounded to 8 bits</a> after the softmax</td>
+<td>Rounded to 8 bits after the softmax</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Both multiplies</td>
+<td><a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L3086" target="_blank" rel="noopener">8-bit inputs</a>, 32-bit sums</td>
+<td>8-bit inputs, 32-bit sums</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Scale that keeps the weights in range</td>
+<td><a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L1017" target="_blank" rel="noopener">One per query token and head</a>, set by the largest weight so far</td>
+<td>One for every 32 keys</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Total the weights are divided by</td>
+<td>Sum of the weights <a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L1083" target="_blank" rel="noopener">before rounding</a></td>
+<td>Sum of the rounded weights</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Output</td>
+<td><a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_context_nvfp4/cake_fmha_context_nvfp4_611ee6aa818250537852_kernel.cu#L2880-L2881" target="_blank" rel="noopener">Rounded to 8 bits</a></td>
+<td>16 bits</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Unpacking the cache</td>
+<td>Inside the attention kernel, for each piece of work</td>
+<td>Once per call, in a small kernel of its own</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Four things differ:</strong></p>
+<ul>
+<li><strong>Q5 scales in smaller groups.</strong> An 8-bit number covers a narrow range, so very small values lose digits. Q5 gives every 32 numbers their own power-of-two scale, for the queries, keys, values and weights. This card's 8-bit multiply takes such a scale as an input. In FlashInfer's kernel, a weight starts to lose digits when it is about 28,700 times smaller than the largest one for that query token.</li>
+<li><strong>Q5 divides by the rounded weights.</strong> It adds up the same rounded weights that it multiplies with. FlashInfer adds them up before rounding.</li>
+<li><strong>Q5 rounds one thing less.</strong> FlashInfer's kernel also rounds the output to 8 bits. Q5 returns 16 bits, as the stock kernel on this card does.</li>
+<li><strong>Q5 unpacks the cache once.</strong> That is step Q4 below.</li>
+</ul>
+<p><strong>So the 8-bit arithmetic isn't new, but running it on sm_120 over this cache is the work of Q1 to Q5.</strong> FlashInfer's kernels can't run here: they are built for other architectures, and they expect pages of 16 tokens where this cache has 64. The two were therefore compared by reading the code, not by measuring speed or accuracy.</p>
+<p><strong>This changes the output, so it needed its own quality check.</strong> Section 6 has the result.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Change</th>
+<th class="num">µs</th>
+<th class="num">Step gain</th>
+<th class="num">Against FA2</th>
+<th class="num">Share of the 8-bit floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1</td>
+<td>P6 with 8-bit multiplies</td>
+<td class="num">19,357.7</td>
+<td class="num">−2.7%</td>
+<td class="num">1.28×</td>
+<td class="num">38%</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>Add up 64 pages inside the multiply</td>
+<td class="num">14,093.3</td>
+<td class="num">−27.2%</td>
+<td class="num">1.76×</td>
+<td class="num">52%</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Shorter softmax code</td>
+<td class="num">13,671.4</td>
+<td class="num">−3.0%</td>
+<td class="num">1.82×</td>
+<td class="num">53%</td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>Unpack the cache once per call</td>
+<td class="num">11,320.3</td>
+<td class="num">−17.2%</td>
+<td class="num">2.19×</td>
+<td class="num">64%</td>
+</tr>
+<tr>
+<td><strong>Q5</strong></td>
+<td>One wait per page instead of two</td>
+<td class="num"><strong>10,259.4</strong></td>
+<td class="num">−9.4%</td>
+<td class="num"><strong>2.42×</strong></td>
+<td class="num"><strong>71%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Q1: the multiply halved, but the call didn't (−2.7%).</strong> The multiply units were busy 39% of the time, down from 73%. The time saved in the multiply was lost around it. The main cost was the stack, with 276 million accesses against 60 million in P6. The kernel kept a separate sum for every page, and the registers couldn't hold it.</p>
+<p><strong>Q2: add up 64 pages inside the multiply (−27.2%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> the multiply instruction can add its result to a running sum, but its sum cuts off the last digits instead of rounding them. Over thousands of steps that error adds up. This is why Q1 started a new sum for every page.</li>
+<li><strong>Change:</strong> a sum now runs over 64 pages, which keeps the error small, and is then added to the total with an ordinary addition.</li>
+<li><strong>Result:</strong> stack accesses fell from 276 to 51 million.</li>
+</ul>
+<p><strong>Q3: shorter softmax code (−3.0%).</strong> Two slow conversion instructions were replaced by faster ones with the same result. More had been expected from running one group's softmax under another group's multiply. Measured first, the two ran about 8% slower together than one after the other.</p>
+<p><strong>Q4: unpack the cache once per call (−17.2%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> each of the 188 SMs unpacked every page for itself.</li>
+<li><strong>Change:</strong> a short first kernel unpacks the whole document into a 99 MB buffer, and all SMs read from it.</li>
+<li><strong>Why it works:</strong> the buffer fits in the 128 MiB L2 cache, so reading the larger unpacked data costs no more than reading the packed data did.</li>
+<li><strong>Result:</strong> the multiply units went from 55% to 67% busy.</li>
+</ul>
+<p><strong>Q5: one wait per page instead of two (−9.4%).</strong></p>
+<ul>
+<li><strong>Problem:</strong> at the end of each page, all threads waited for the last one. The multiply units had nothing to do for about 450 cycles per page.</li>
+<li><strong>Change:</strong> a third buffer lets the kernel fetch two pages ahead. The threads now wait for each other once per page, in the middle of a multiply, when the units have work queued.</li>
+<li><strong>Result:</strong> the multiply units are busy 74% of the time.</li>
+</ul>
+<p><strong>Two more attempts brought nothing, and the ladder ended there:</strong></p>
+<ul>
+<li><em>Q6: start the next multiplies while the softmax runs, inside the same group of threads.</em> It took 1,274 cycles, against 1,270 for doing one after the other.</li>
+<li><em>Q7: jump over the rescale code when no row needs it.</em> This removed 23% of all executed instructions, and a page took 6,366 cycles instead of 6,365. Those instructions had been running while the multiply units were busy, so they had cost nothing.</li>
+</ul>
+<h2 id="6-correctness">6. Correctness</h2>
+<h3 id="the-kernel-check">The Kernel Check</h3>
+<p><strong>Every kernel is compared with a reference that does the same arithmetic in 32 bits or more.</strong> The error is the size of the difference divided by the size of the correct output (relative L2 error). There is no industry standard for how small it should be. The limits below are this project's own choice, and the stock kernels pass them on the recorded calls.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th class="num">Limit</th>
+<th class="num">Worst error on recorded calls</th>
+<th>Stock kernel's worst error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A13</td>
+<td class="num">0.0045</td>
+<td class="num">0.0012</td>
+<td>0.0027 (XQA), 0.0025 (FA2)</td>
+</tr>
+<tr>
+<td>P6</td>
+<td class="num">0.0016</td>
+<td class="num">0.0010</td>
+<td>0.0011 (FA2)</td>
+</tr>
+<tr>
+<td>Q5, against 8-bit arithmetic</td>
+<td class="num">0.0006</td>
+<td class="num">0.0002</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>A kernel also has to pass these tests:</strong></p>
+<ul>
+<li><strong>Single values:</strong> at most 2 in 100,000 output values may be further off than a fixed tolerance. The tolerance is 0.025 plus 4% of the correct value for decode, and 0.01 plus 1.6% for prefill.</li>
+<li><strong>Awkward inputs:</strong> shuffled pages, shuffled requests, documents of very different lengths, and invalid data behind each document's last token.</li>
+<li><strong>Repeatability:</strong> two runs on the same input must give the same output, bit for bit.</li>
+<li><strong>New data:</strong> a recorded CUDA graph is replayed with different inputs. This catches a kernel that remembers something from an earlier call.</li>
+</ul>
+<p>A13 passes all 16 cases, and P6 and Q5 pass all 19 of theirs. The test file also runs each kernel with its newest key left out, and that version has to fail.</p>
+<p><strong>NVIDIA's checking tool finds no errors in the three kernels.</strong> <code>compute-sanitizer</code> looks for invalid memory accesses, data races, synchronisation errors and reads of memory that was never written. The race check of A13 on the full-size input with unequal request lengths ran out of time, so a smaller input covers that case. The logs are in <code>results/sanitizer/</code>.</p>
+<p><strong>Q5 is compared with 8-bit arithmetic, not with exact arithmetic.</strong> FlashInfer's own 8-bit kernels round the same inputs, as section 5 shows, but that alone doesn't prove Q5 is accurate enough. On the recorded calls, the rounding to 8 bits alone moves the output 0.02 to 0.04 away from the exact result. In a running server, over all 13 layers, Q5's output is up to 0.07 away from the stock kernel's. For the exact kernel P6 the same figure is 0.0017.</p>
+<h3 id="does-the-model-still-answer-as-well">Does The Model Still Answer As Well?</h3>
+<p><strong>A per-layer error can't answer that, so the check ran in the vLLM server.</strong> It used 24 documents of about 190,000 tokens. P6 serves as the yardstick. Its arithmetic is exact, so its distance from stock shows how much ordinary rounding moves a score.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Stock</th>
+<th>Q5, 8-bit</th>
+<th>P6, exact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Perplexity on plain text, change from stock</td>
+<td>2.151</td>
+<td>−0.06% ± 0.29</td>
+<td>−0.32% ± 0.35</td>
+</tr>
+<tr>
+<td>Perplexity of the same documents inside a chat prompt, change from stock</td>
+<td>4.422</td>
+<td>−3.52% ± 1.13</td>
+<td>+0.80% ± 1.14</td>
+</tr>
+<tr>
+<td>Questions about codes hidden in the documents, right answers</td>
+<td>960 of 960</td>
+<td>959 of 960</td>
+<td>960 of 960</td>
+</tr>
+<tr>
+<td>Mean probability the model gives the right code</td>
+<td>95.4%</td>
+<td>95.6%</td>
+<td>95.5%</td>
+</tr>
+<tr>
+<td>Descriptions of 15 images and videos, change in loss per token</td>
+<td></td>
+<td>−0.020 ± 0.029</td>
+<td>−0.007 ± 0.054</td>
+</tr>
+</tbody>
+</table></div>
+<p>Perplexity measures how surprised the model is by a text, and lower is better. The ± values are 95% intervals.</p>
+<ul>
+<li><strong>On plain text Q5 scores the same as stock.</strong> The difference is smaller than its interval, and smaller than the difference of the exact kernel.</li>
+<li><strong>Q5 missed one question of 960.</strong> The model looked for a code that is in the document, didn't find it, and ran out of room to answer. One miss is too few to tell a small loss from chance.</li>
+<li><strong>Inside a chat prompt Q5 scores better than stock,</strong> on 22 of 24 documents. The reason isn't known, so it isn't counted as a gain.</li>
+</ul>
+<p><strong>A13 was checked with the same questions, because the decode kernel is the one that writes the answers.</strong> The table above used the stock decode kernel in every column. Two more runs used A13:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernels in the server</th>
+<th>Right answers</th>
+<th class="num">Mean probability of the right code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock decode, stock prefill</td>
+<td>960 of 960</td>
+<td class="num">95.4%</td>
+</tr>
+<tr>
+<td>A13, stock prefill</td>
+<td>960 of 960</td>
+<td class="num">95.2%</td>
+</tr>
+<tr>
+<td>A13 and Q5</td>
+<td>960 of 960</td>
+<td class="num">95.5%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every 50th decode call was also computed by the stock kernel, 897 calls in each run. A13's output was never more than 0.0035 away from it.</p>
+<p><strong>The check needed a server that repeats itself.</strong> vLLM picks a kernel called Humming for this model's 4-bit linear layers. With it, the stock server gave the same document a slightly different score each time. With vLLM's Marlin kernel, two documents scored five times each, over three server starts, gave the same score for every token. The check therefore used Marlin. The speed results in section 8 use Humming, vLLM's default, in every setup.</p>
+<h2 id="7-methodology">7. Methodology</h2>
+<h3 id="how-each-time-is-measured">How Each Time Is Measured</h3>
+<ul>
+<li><strong>What is timed:</strong> one attention call, recorded as a CUDA graph and replayed 20 times. The number reported is the median. The summary files also give the 10th and 90th percentiles.</li>
+<li><strong>Empty cache:</strong> before each replay, a separate pass over 512 MiB empties the L2 cache. That pass isn't timed.</li>
+<li><strong>Clock:</strong> the GPU clock is locked at 2,250 MHz.</li>
+<li><strong>Rounds:</strong> the stock kernels, A13, P6 and Q5 ran in three rounds, each time in a different order. The number is the median of the three. Six of the other steps (A2, A4, A12, P2, P4 and Q4) also ran three times. The rest ran once.</li>
+<li><strong>One session:</strong> all kernel times in this post come from one session on one GPU. The profiler counters and the card's limits come from earlier sessions.</li>
+</ul>
+<p><strong>The clock lock doesn't flatter the result.</strong> Without it every kernel takes about 7% less time, and the ratios stay the same:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>No clock lock</th>
+<th class="num">Stock, µs</th>
+<th class="num">This work, µs</th>
+<th class="num">Ratio</th>
+<th class="num">Ratio with the lock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decode, A13 against XQA</td>
+<td class="num">5,119.0</td>
+<td class="num">2,903.0</td>
+<td class="num">1.76×</td>
+<td class="num">1.76×</td>
+</tr>
+<tr>
+<td>Decode, A13 against FA2</td>
+<td class="num">4,799.5</td>
+<td class="num">2,903.0</td>
+<td class="num">1.65×</td>
+<td class="num">1.66×</td>
+</tr>
+<tr>
+<td>Prefill, Q5 against FA2</td>
+<td class="num">22,968.3</td>
+<td class="num">9,505.8</td>
+<td class="num">2.42×</td>
+<td class="num">2.42×</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="cross-check-with-flashinfers-own-benchmark-tool">Cross-Check With FlashInfer's Own Benchmark Tool</h3>
+<p><strong>FlashInfer's benchmark tool times its kernels on random inputs of the same size.</strong> This project's bench then timed the same calls on inputs made the same way:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Kernel</th>
+<th>FlashInfer's tool, µs</th>
+<th class="num">This project's bench, µs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decode</td>
+<td>XQA</td>
+<td>5,291.0</td>
+<td class="num">5,289.0</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>FA2</td>
+<td>can't be timed</td>
+<td class="num">5,302.2</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>A13</td>
+<td></td>
+<td class="num">3,107.8</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>FA2</td>
+<td>24,892.0</td>
+<td class="num">24,908.8</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>P6</td>
+<td></td>
+<td class="num">19,896.3</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Q5</td>
+<td></td>
+<td class="num">10,257.4</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The two agree within 0.1%.</strong> The tool's autotuning option changes nothing by more than 9 µs.</li>
+<li><strong>The XQA row uses the tool's memory layout.</strong> vLLM stores its cache in another order, and in that layout XQA takes 5,525.5 µs on these inputs.</li>
+<li><strong>The tool skips FA2 for decode</strong> when a request has several proposed tokens, so FA2's decode times come only from this project's bench.</li>
+<li><strong>On random inputs FA2 and P6 both miss the prefill error limit of 0.0016,</strong> with 0.0026 each. Random keys and values average out to outputs near zero, which makes the same rounding look larger.</li>
+</ul>
+<h3 id="versions">Versions</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU</td>
+<td>RTX PRO 6000 Blackwell Server Edition, sm_120, 188 SMs, 128 MiB L2, 96 GB</td>
+</tr>
+<tr>
+<td>Driver, CUDA Toolkit</td>
+<td>620.85.02, 13.2</td>
+</tr>
+<tr>
+<td>Python, PyTorch, Triton</td>
+<td>3.12.14, 2.14.0+cu132, 3.8.0</td>
+</tr>
+<tr>
+<td>CuTe DSL</td>
+<td>nvidia-cutlass-dsl 4.8.0</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td>main at commit <code>de6c57b3a</code></td>
+</tr>
+<tr>
+<td>FlashInfer</td>
+<td>0.7.8 for the kernel times, 0.7.7 in the server, which is the version that vLLM commit asks for</td>
+</tr>
+<tr>
+<td>Model, drafter</td>
+<td>revisions <code>10be8b0a</code> and <code>29586efd</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-each-step-was-decided">How Each Step Was Decided</h3>
+<p><strong>Every step went through the same loop:</strong></p>
+<ol>
+<li>The profile of the current kernel shows where time is lost, and how much could be won there.</li>
+<li>One change is picked, and its expected gain is written down before the work starts.</li>
+<li>The new kernel is checked for correctness and for speed.</li>
+<li>If it is better, it becomes the starting point of the next step. If not, the reason is measured and recorded.</li>
+</ol>
+<h2 id="8-end-to-end-impact">8. End-To-End Impact</h2>
+<h3 id="test-setup">Test Setup</h3>
+<ul>
+<li><strong>Server:</strong> vLLM on one RTX PRO 6000 Blackwell Server Edition, with a 4-bit cache, a context limit of 262,144 tokens, prompts read in chunks of 2,048 tokens, and 5 proposed tokens per user.</li>
+<li><strong>Load:</strong> 51 users send a prompt of about 190,000 tokens at the same moment. When all of them are decoding, three windows of 60 seconds are measured.</li>
+<li><strong>Runs:</strong> each setup ran three times, in rotated order.</li>
+<li><strong>The kernels</strong> are loaded by a small vLLM plug-in. The plug-in is also loaded in the stock setup, where it passes every call on to the stock kernel.</li>
+</ul>
+<h3 id="results">Results</h3>
+<p>Each cell gives the median of the three runs, with the lowest and highest in brackets.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Stock</th>
+<th>A13</th>
+<th>A13 and Q5</th>
+<th class="num">Change with A13</th>
+<th class="num">Change with both</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decode step, ms</td>
+<td>120.4 (120.3–120.6)</td>
+<td>93.1 (93.0–93.1)</td>
+<td><strong>93.1</strong> (93.1–93.2)</td>
+<td class="num">−22.7%</td>
+<td class="num">−22.6%</td>
+</tr>
+<tr>
+<td>Output of all users, tokens per second</td>
+<td>1,118 (1,114–1,119)</td>
+<td>1,421 (1,417–1,427)</td>
+<td><strong>1,459</strong> (1,420–1,464)</td>
+<td class="num">+27.0%</td>
+<td class="num">+30.4%</td>
+</tr>
+<tr>
+<td>Time per output token, median, ms</td>
+<td>45.2 (44.6–45.5)</td>
+<td>35.5 (35.5–35.5)</td>
+<td><strong>34.9</strong> (34.6–35.7)</td>
+<td class="num">−21.5%</td>
+<td class="num">−22.9%</td>
+</tr>
+<tr>
+<td>Time per output token, 99th percentile, ms</td>
+<td>60.9 (60.1–62.5)</td>
+<td>47.6 (47.1–47.6)</td>
+<td><strong>46.7</strong> (45.8–47.8)</td>
+<td class="num">−21.9%</td>
+<td class="num">−23.3%</td>
+</tr>
+<tr>
+<td>Time to first token, median, s</td>
+<td>775 (775–790)</td>
+<td>761 (760–763)</td>
+<td><strong>557</strong> (556–569)</td>
+<td class="num">−1.8%</td>
+<td class="num">−28.1%</td>
+</tr>
+<tr>
+<td>Time to first token, 99th percentile, s</td>
+<td>1,693 (1,693–1,713)</td>
+<td>1,628 (1,627–1,634)</td>
+<td><strong>1,207</strong> (1,204–1,216)</td>
+<td class="num">−3.8%</td>
+<td class="num">−28.7%</td>
+</tr>
+<tr>
+<td>Time until all 51 users are decoding, s</td>
+<td>1,694 (1,694–1,714)</td>
+<td>1,628 (1,627–1,635)</td>
+<td><strong>1,207</strong> (1,205–1,217)</td>
+<td class="num">−3.8%</td>
+<td class="num">−28.7%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>A13 shortens every decode step.</strong> The step time is the cleanest measure of it, because tokens per second also depends on how many proposed tokens the model accepts. That varied between 1.59 and 1.67 of 5 from run to run. It is also why output looks a little higher with both kernels than with A13 alone, although the step takes the same time.</li>
+<li><strong>Q5 shortens the wait.</strong> The first-token times are long because this is a cold start: all prompts arrive together, nothing is cached, and the last user waits for everyone else's prompt.</li>
+<li><strong>Tuning came first.</strong> With vLLM's default of 15 proposed tokens, one run of the stock server gave 530 tokens per second and a step of 264.5 ms. None of the changes in the table come from that setting.</li>
+</ul>
+<h3 id="do-the-numbers-add-up">Do The Numbers Add Up?</h3>
+<p><strong>Yes, the time saved per call explains the time saved in the server.</strong> The predictions use the times without a clock lock, because the server has none:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Saving</th>
+<th class="num">Predicted from the kernel times</th>
+<th class="num">Measured in the server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A13, per decode step</td>
+<td class="num">28.8 ms</td>
+<td class="num">27.3 ms</td>
+</tr>
+<tr>
+<td>Q5, until all 51 users are decoding</td>
+<td class="num">418 s</td>
+<td class="num">421 s</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>For A13,</strong> each of the 13 layers saves 2.2 ms per step.</li>
+<li><strong>For Q5,</strong> a prompt of 190,000 tokens is read in 93 chunks, and each chunk looks back further than the one before. Added up over all chunks and layers, attention takes 14.1 s per prompt with the stock kernel and 5.9 s with Q5.</li>
+</ul>
+<h2 id="9-limits-and-lessons">9. Limits And Lessons</h2>
+<h3 id="limits">Limits</h3>
+<ul>
+<li><strong>This is a narrow case.</strong> The kernels were tested on one model, one GPU and one load. They are compiled for sm_120, and they haven't been run on the Workstation or Max-Q editions of this card.</li>
+<li><strong>Q5 needs a long context.</strong> At 64K keys and more it is 2.4× faster than stock. At 2,048 keys the stock kernel wins.</li>
+<li><strong>Q5 changes the arithmetic.</strong> The quality check found no loss, but it covers 24 documents, 960 questions, and 15 images and videos. It can't rule out a small loss on other tasks. P6 is the choice where the output has to stay as exact as the stock kernel's.</li>
+<li><strong>A13's lead over the fastest stock kernel depends on the number of proposed tokens.</strong> It is 1.66× at 6 tokens per user, and 1.27× to 1.29× at 4 and 8.</li>
+</ul>
+<h3 id="lessons-for-anyone-writing-sm_120-kernels">Lessons For Anyone Writing sm_120 Kernels</h3>
+<p><strong>About where the time goes:</strong></p>
+<ul>
+<li><strong>An instruction costs time only when the multiply units are waiting.</strong> Q7 removed 23% of all executed instructions and gained nothing. Counting instructions, or profiler samples, can point at the wrong thing.</li>
+<li><strong>Idle time isn't always free to use.</strong> Unpacking and multiplying share the same schedulers. Four attempts to run other work beside a multiply didn't pay off (A10, Q6, the first form of A13, and part of Q3).</li>
+<li><strong>First give every SM the same amount of work.</strong> That was the largest step in both ladders that start from a plain kernel: −50.5% in A2 and −32.0% in P2.</li>
+</ul>
+<p><strong>About the card:</strong></p>
+<ul>
+<li><strong>The multiply units cut off digits instead of rounding when they add to a running sum.</strong> A long sum drifts toward zero. Hand it over to an ordinary addition from time to time, as Q2 does every 64 pages.</li>
+<li><strong>255 registers per thread is a hard wall.</strong> Three attempts failed because they needed more, or because the registers in use left no room for more threads (P3, Q6 and the first form of A13).</li>
+<li><strong>Unpacking once into the L2 cache can beat unpacking many times.</strong> The 99 MB buffer of Q4 stays in the 128 MiB cache for the whole call.</li>
+</ul>
+<p><strong>About comparing kernels:</strong></p>
+<ul>
+<li><strong>Check every stock kernel, not only the one the server calls.</strong> FA2 turned out to be faster than XQA for this decode call. Without that check, the headline would have been 1.76× instead of 1.66×.</li>
+<li><strong>Tune the server before the kernel.</strong> Going from 15 to 5 proposed tokens doubled the output of this server without any new kernel.</li>
+</ul>
+<h2 id="10-reproduce">10. Reproduce</h2>
+<p>Everything is in <a href="https://github.com/emcthye/muse-glimmer-1.5-attention-sm120" target="_blank" rel="noopener">muse-glimmer-1.5-attention-sm120</a>.</p>
+<p><strong>What you need:</strong> one RTX PRO 6000 Blackwell Server Edition with nothing else running on it, Linux with driver 620.85.02, CUDA Toolkit 13.2, <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a>, and <code>sudo</code> for locking the GPU clock. The kernel tests and times also need the recorded inputs. The server runs need the two model checkpoints.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Command</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Install</td>
+<td><code>env/setup.sh</code></td>
+<td>Ends without an error</td>
+</tr>
+<tr>
+<td>Recorded inputs, 9.5 GB</td>
+<td><code>scripts/fetch_inputs.sh</code></td>
+<td>Ends with "inputs ready"</td>
+</tr>
+<tr>
+<td>Correctness tests</td>
+<td><code>. env/activate.sh &amp;&amp; pytest tests</code></td>
+<td>Every test passes</td>
+</tr>
+<tr>
+<td>Kernel times</td>
+<td><code>GPU=$GPU scripts/kernel_chain.sh</code></td>
+<td>The tables in section 4</td>
+</tr>
+<tr>
+<td>FlashInfer's own tool</td>
+<td><code>GPU=$GPU FI_SRC=&lt;FlashInfer 0.7.8 source&gt; scripts/fi_bench.sh</code></td>
+<td>The cross-check in section 7</td>
+</tr>
+<tr>
+<td>Card limits</td>
+<td><code>microbench/run.sh $GPU</code></td>
+<td>The table in section 3</td>
+</tr>
+<tr>
+<td>Server runs</td>
+<td><code>GPU=$GPU MODEL_DIR=&lt;folder&gt; VLLM_SRC=$PWD/out/vllm bench/e2e/server_chain.sh</code></td>
+<td>The results in section 8</td>
+</tr>
+<tr>
+<td>Quality check</td>
+<td>The same variables, with <code>bench/e2e/quality_chain.sh</code>, then <code>bench/e2e/quality_chain_decode.sh</code></td>
+<td>The table in section 6</td>
+</tr>
+<tr>
+<td>Summaries and figures</td>
+<td><code>python3 scripts/summarize.py &amp;&amp; python3 scripts/make_figures.py</code></td>
+<td>Every table and figure, from the results in the repo</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>GPU</code> is the card's UUID from <code>nvidia-smi -L</code>. The raw results are in <code>results/</code>, and <code>results/README.md</code> says what each folder holds.</p>
+      </article>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var toc = document.querySelector('.toc');
+      if (window.matchMedia('(max-width: 960px)').matches) toc.removeAttribute('open');
+      if (!('IntersectionObserver' in window)) return;
+      var links = {}, heads = document.querySelectorAll('.prose h2');
+      toc.querySelectorAll('a').forEach(function (a) { links[a.hash.slice(1)] = a; });
+      function mark() {
+        var cur = heads[0];
+        heads.forEach(function (x) { if (x.getBoundingClientRect().top < 140) cur = x; });
+        for (var id in links) links[id].removeAttribute('aria-current');
+        if (links[cur.id]) links[cur.id].setAttribute('aria-current', 'true');
+      }
+      mark(); window.addEventListener('scroll', mark, { passive: true });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Prefill attention, RTX PRO 6000 Blackwell Server Edition">
+<title>Prefill attention, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" text-anchor="start" font-weight="600"  fill="#191919">Prefill attention, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" text-anchor="start" font-weight="400"  fill="#666666">One chunk of 2,048 tokens. Layer 6, median of 20 samples per round. Clock locked at 2,250 MHz, L2 cache emptied before each sample.</text>
+<text x="40.0" y="655.0" font-size="12" text-anchor="start" font-weight="400"  fill="#666666">Source: results/kernel-bench/. Lower is better. Whiskers show the 10th to 90th percentile.</text>
+<line x1="100.0" y1="545.0" x2="1160.0" y2="545.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="90.0" y="549.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">0</text>
+<line x1="100.0" y1="466.0" x2="1160.0" y2="466.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="470.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">5</text>
+<line x1="100.0" y1="387.0" x2="1160.0" y2="387.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="391.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">10</text>
+<line x1="100.0" y1="308.0" x2="1160.0" y2="308.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="312.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">15</text>
+<line x1="100.0" y1="229.0" x2="1160.0" y2="229.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="233.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">20</text>
+<line x1="100.0" y1="150.0" x2="1160.0" y2="150.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="90.0" y="154.0" font-size="12" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums" fill="#666666">25</text>
+<text x="48.0" y="347.5" font-size="13" text-anchor="middle" font-weight="400" transform="rotate(-90 48.0 347.5)" fill="#666666">ms per call</text>
+<rect x="100" y="102" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="118.0" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">FA2, the kernel vLLM calls</text>
+<rect x="323.4" y="102" width="12" height="12" rx="2" fill="#f2a600"/>
+<text x="341.4" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">P6, exact</text>
+<rect x="429.5" y="102" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="447.5" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">Q5, 8-bit</text>
+<line x1="535.6" y1="108.0" x2="553.6" y2="108.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="559.6" y="112.0" font-size="13" text-anchor="start" font-weight="400"  fill="#191919">Floor for the kernel&apos;s arithmetic</text>
+<path d="M194.5,545.0 V545.0 Q194.5,541.7 197.8,541.7 H215.2 Q218.5,541.7 218.5,545.0 V545.0 Z" fill="#00b894"/>
+<line x1="206.5" y1="541.7" x2="206.5" y2="541.7" stroke="#191919" stroke-width="1"/>
+<line x1="202.5" y1="541.7" x2="210.5" y2="541.7" stroke="#191919" stroke-width="1"/>
+<line x1="202.5" y1="541.7" x2="210.5" y2="541.7" stroke="#191919" stroke-width="1"/>
+<path d="M220.5,545.0 V545.0 Q220.5,541.7 223.8,541.7 H241.2 Q244.5,541.7 244.5,545.0 V545.0 Z" fill="#f2a600"/>
+<line x1="232.5" y1="541.7" x2="232.5" y2="541.7" stroke="#191919" stroke-width="1"/>
+<line x1="228.5" y1="541.7" x2="236.5" y2="541.7" stroke="#191919" stroke-width="1"/>
+<line x1="228.5" y1="541.7" x2="236.5" y2="541.7" stroke="#191919" stroke-width="1"/>
+<path d="M246.5,545.0 V544.4 Q246.5,540.4 250.5,540.4 H266.5 Q270.5,540.4 270.5,544.4 V545.0 Z" fill="#257de0"/>
+<line x1="258.5" y1="540.4" x2="258.5" y2="540.4" stroke="#191919" stroke-width="1"/>
+<line x1="254.5" y1="540.4" x2="262.5" y2="540.4" stroke="#191919" stroke-width="1"/>
+<line x1="254.5" y1="540.4" x2="262.5" y2="540.4" stroke="#191919" stroke-width="1"/>
+<text x="278.5" y="544.4" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">0.29 ms</text>
+<text x="278.5" y="544.4" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">0.29 ms</text>
+<line x1="193.5" y1="543.7" x2="219.5" y2="543.7" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="219.5" y1="543.7" x2="245.5" y2="543.7" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="245.5" y1="544.4" x2="271.5" y2="544.4" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="232.5" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">2K keys</text>
+<text x="232.5" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">Q5: 0.71× the speed of FA2</text>
+<text x="232.5" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">P6: 1.00×</text>
+<path d="M459.5,545.0 V413.2 Q459.5,409.2 463.5,409.2 H479.5 Q483.5,409.2 483.5,413.2 V545.0 Z" fill="#00b894"/>
+<line x1="471.5" y1="408.9" x2="471.5" y2="409.3" stroke="#191919" stroke-width="1"/>
+<line x1="467.5" y1="408.9" x2="475.5" y2="408.9" stroke="#191919" stroke-width="1"/>
+<line x1="467.5" y1="409.3" x2="475.5" y2="409.3" stroke="#191919" stroke-width="1"/>
+<path d="M485.5,545.0 V440.2 Q485.5,436.2 489.5,436.2 H505.5 Q509.5,436.2 509.5,440.2 V545.0 Z" fill="#f2a600"/>
+<line x1="497.5" y1="436.1" x2="497.5" y2="436.3" stroke="#191919" stroke-width="1"/>
+<line x1="493.5" y1="436.1" x2="501.5" y2="436.1" stroke="#191919" stroke-width="1"/>
+<line x1="493.5" y1="436.3" x2="501.5" y2="436.3" stroke="#191919" stroke-width="1"/>
+<path d="M511.5,545.0 V492.7 Q511.5,488.7 515.5,488.7 H531.5 Q535.5,488.7 535.5,492.7 V545.0 Z" fill="#257de0"/>
+<line x1="523.5" y1="488.7" x2="523.5" y2="488.8" stroke="#191919" stroke-width="1"/>
+<line x1="519.5" y1="488.7" x2="527.5" y2="488.7" stroke="#191919" stroke-width="1"/>
+<line x1="519.5" y1="488.8" x2="527.5" y2="488.8" stroke="#191919" stroke-width="1"/>
+<text x="543.5" y="492.7" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3.56 ms</text>
+<text x="543.5" y="492.7" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">3.56 ms</text>
+<line x1="458.5" y1="465.8" x2="484.5" y2="465.8" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="484.5" y1="465.8" x2="510.5" y2="465.8" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="510.5" y1="505.4" x2="536.5" y2="505.4" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="497.5" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">64K keys</text>
+<text x="497.5" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">Q5: 2.41× the speed of FA2</text>
+<text x="497.5" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">P6: 1.25×</text>
+<path d="M724.5,545.0 V280.4 Q724.5,276.4 728.5,276.4 H744.5 Q748.5,276.4 748.5,280.4 V545.0 Z" fill="#00b894"/>
+<line x1="736.5" y1="276.2" x2="736.5" y2="276.7" stroke="#191919" stroke-width="1"/>
+<line x1="732.5" y1="276.2" x2="740.5" y2="276.2" stroke="#191919" stroke-width="1"/>
+<line x1="732.5" y1="276.7" x2="740.5" y2="276.7" stroke="#191919" stroke-width="1"/>
+<path d="M750.5,545.0 V334.0 Q750.5,330.0 754.5,330.0 H770.5 Q774.5,330.0 774.5,334.0 V545.0 Z" fill="#f2a600"/>
+<line x1="762.5" y1="329.9" x2="762.5" y2="330.1" stroke="#191919" stroke-width="1"/>
+<line x1="758.5" y1="329.9" x2="766.5" y2="329.9" stroke="#191919" stroke-width="1"/>
+<line x1="758.5" y1="330.1" x2="766.5" y2="330.1" stroke="#191919" stroke-width="1"/>
+<path d="M776.5,545.0 V438.1 Q776.5,434.1 780.5,434.1 H796.5 Q800.5,434.1 800.5,438.1 V545.0 Z" fill="#257de0"/>
+<line x1="788.5" y1="434.0" x2="788.5" y2="434.2" stroke="#191919" stroke-width="1"/>
+<line x1="784.5" y1="434.0" x2="792.5" y2="434.0" stroke="#191919" stroke-width="1"/>
+<line x1="784.5" y1="434.2" x2="792.5" y2="434.2" stroke="#191919" stroke-width="1"/>
+<text x="808.5" y="438.1" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">7.02 ms</text>
+<text x="808.5" y="438.1" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">7.02 ms</text>
+<line x1="723.5" y1="387.9" x2="749.5" y2="387.9" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="749.5" y1="387.9" x2="775.5" y2="387.9" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="775.5" y1="466.5" x2="801.5" y2="466.5" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="762.5" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">128K keys</text>
+<text x="762.5" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">Q5: 2.42× the speed of FA2</text>
+<text x="762.5" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">P6: 1.25×</text>
+<path d="M989.5,545.0 V156.5 Q989.5,152.5 993.5,152.5 H1009.5 Q1013.5,152.5 1013.5,156.5 V545.0 Z" fill="#00b894"/>
+<line x1="1001.5" y1="152.3" x2="1001.5" y2="152.7" stroke="#191919" stroke-width="1"/>
+<line x1="997.5" y1="152.3" x2="1005.5" y2="152.3" stroke="#191919" stroke-width="1"/>
+<line x1="997.5" y1="152.7" x2="1005.5" y2="152.7" stroke="#191919" stroke-width="1"/>
+<path d="M1015.5,545.0 V234.6 Q1015.5,230.6 1019.5,230.6 H1035.5 Q1039.5,230.6 1039.5,234.6 V545.0 Z" fill="#f2a600"/>
+<line x1="1027.5" y1="230.5" x2="1027.5" y2="230.7" stroke="#191919" stroke-width="1"/>
+<line x1="1023.5" y1="230.5" x2="1031.5" y2="230.5" stroke="#191919" stroke-width="1"/>
+<line x1="1023.5" y1="230.7" x2="1031.5" y2="230.7" stroke="#191919" stroke-width="1"/>
+<path d="M1041.5,545.0 V386.9 Q1041.5,382.9 1045.5,382.9 H1061.5 Q1065.5,382.9 1065.5,386.9 V545.0 Z" fill="#257de0"/>
+<line x1="1053.5" y1="382.7" x2="1053.5" y2="383.0" stroke="#191919" stroke-width="1"/>
+<line x1="1049.5" y1="382.7" x2="1057.5" y2="382.7" stroke="#191919" stroke-width="1"/>
+<line x1="1049.5" y1="383.0" x2="1057.5" y2="383.0" stroke="#191919" stroke-width="1"/>
+<text x="1073.5" y="386.9" font-size="13" text-anchor="start" font-weight="600"  fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">10.26 ms</text>
+<text x="1073.5" y="386.9" font-size="13" text-anchor="start" font-weight="600"  fill="#191919">10.26 ms</text>
+<line x1="988.5" y1="315.0" x2="1014.5" y2="315.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1014.5" y1="315.0" x2="1040.5" y2="315.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1040.5" y1="430.0" x2="1066.5" y2="430.0" stroke="#191919" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1027.5" y="569.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#191919">188K keys</text>
+<text x="1027.5" y="591.0" font-size="14" text-anchor="middle" font-weight="600"  fill="#191919">Q5: 2.42× the speed of FA2</text>
+<text x="1027.5" y="611.0" font-size="13" text-anchor="middle" font-weight="400"  fill="#666666">P6: 1.25×</text>
+<text x="630.0" y="633.0" font-size="12" text-anchor="middle" font-weight="400"  fill="#666666">Tokens of the prompt already in the cache</text>
+</svg>
