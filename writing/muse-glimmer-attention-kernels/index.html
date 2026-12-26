@@ -113,7 +113,7 @@
 <li><strong>In the server, a decode step takes 93.1 ms instead of 120.4 ms</strong> (−22.6%) with both kernels. Output for all users together rises from 1,118 to 1,459 tokens per second (+30.4%).</li>
 <li><strong>All 51 users are decoding after 20.1 minutes instead of 28.2</strong> (−28.7%), counted from the moment they all send their prompt.</li>
 <li><strong>The baseline was tuned first.</strong> vLLM's default for this model is to propose 15 tokens ahead per user. With 5, the stock server already goes from 530 to 1,118 tokens per second. Every comparison in this post starts from that tuned server.</li>
-<li><strong>The answers hold up.</strong> On 24 long documents, Q5's score differs from stock's by less than the check can measure, and it answers 959 of 960 questions where stock answers 960. With A13 and Q5 together, the server answers all 960.</li>
+<li><strong>The answers hold up.</strong> On the plain text of 24 long documents, Q5's score differs from stock's by less than the check can measure. Inside a chat prompt Q5 scores 3.5% better for a reason that isn't known, so it isn't counted as a gain. Q5 answers 959 of 960 questions where stock answers 960. With A13 and Q5 together, the server answers all 960.</li>
 <li><strong>The gain has a limit.</strong> When the context is only 2,048 tokens long, Q5 is slower than the stock kernel (0.29 ms against 0.21 ms).</li>
 </ul>
 <h2 id="2-the-problem">2. The Problem</h2>
@@ -319,7 +319,7 @@
 <li><strong>FA2 for decode</strong> splits a long request over several blocks. Running without a split and four fixed split sizes were all slower than its default, at 4, 6 and 8 tokens.</li>
 <li><strong>XQA</strong> is called exactly as vLLM calls it.</li>
 <li><strong>FlashInfer's version</strong> makes no difference: 0.7.7 and 0.7.8 give the same times for XQA decode and FA2 prefill.</li>
-<li><strong>Other FlashInfer kernels for this card</strong> were ruled out. They either can't read a 4-bit cache or can't check several proposed tokens per user.</li>
+<li><strong>Other FlashInfer kernels for this card</strong> were ruled out. They either can't read a 4-bit cache or can't check several proposed tokens per user. FlashInfer's batch-invariant mode can do both, but it raises an error on sm_120, so it has no time in the tables.</li>
 </ul>
 <h3 id="the-fastest-possible-time">The Fastest Possible Time</h3>
 <p><strong>The floor is the least time a call could take on this card.</strong> It is the time for the multiplying alone, or the time for reading the cache once, whichever is longer. Both use the measured limits from section 3.</p>
@@ -387,7 +387,8 @@
 </table></div>
 <figure><a href="fig6-roofline.svg"><img src="fig6-roofline.svg" alt="Tensor-core work per second of each kernel against the measured limits of the card" width="1200" height="675" loading="lazy"></a><figcaption>Figure 4: useful multiply work per second, against the card's measured limits. Data: <code>results/kernel-bench/</code> and <code>results/microbench/</code>.</figcaption></figure>
 <h3 id="prior-work">Prior Work</h3>
-<p><strong>Two of the ideas in A13 were already published.</strong> FlashInfer's experimental <code>balanced_gqa_decode</code> reads each part of the cache once per request for all of its query tokens. It also spreads requests of different lengths over the whole card. Steps A1 and A2 below use the same two ideas. That kernel reads a 16-bit cache and doesn't support this GPU, so it can't serve as a baseline here.</p>
+<p><strong>Several of the ideas in A13 were already in use.</strong> FlashInfer's <a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_super_nvfp4/decode_mtp_kernel.cuh#L17-L38" target="_blank" rel="noopener"><code>cake</code> decode kernels</a> for sm_100 come closest. They use the same head counts and a 4-bit cache, and they read each page once for a group of up to 8 query tokens. They give every SM an equal share of the pages, and join cut requests in a small second kernel. They take an 8-bit query and pages of 128 tokens, and need multiply units that this card doesn't have.</p>
+<p><strong>FlashInfer's experimental <code>balanced_gqa_decode</code> uses two of the same ideas.</strong> It reads each part of the cache once per request for all of its query tokens, and it spreads requests of different lengths over the whole card. These are steps A1 and A2 below. That kernel reads a 16-bit cache and doesn't support this GPU, so it can't serve as a baseline here.</p>
 <p><strong>The idea behind Q5 was already in use too.</strong> FlashInfer ships prefill kernels that read a 4-bit cache and multiply in 8 bits, for the Blackwell architectures sm_100 and sm_103. This card is sm_120, and those kernels aren't built for it. Section 5 shows what they round, next to Q5.</p>
 <p><strong>Other related work:</strong></p>
 <ul>
@@ -398,7 +399,7 @@
 </ul>
 <h2 id="5-the-worklog">5. The Worklog</h2>
 <h3 id="how-to-read-the-steps">How To Read The Steps</h3>
-<p><strong>Each step changes one thing, picked from measurements of the step before it.</strong> The expected gain was written down first. The new kernel was then checked for correctness and speed, and it was kept only if it was better.</p>
+<p><strong>Each step goes after one problem, picked from measurements of the step before it.</strong> The expected gain was written down first. The new kernel was then checked for correctness and speed, and it was kept if it was better. Steps that made nothing faster on their own, P1 and P4, were kept because later steps build on them.</p>
 <p><strong>There are three ladders:</strong></p>
 <ul>
 <li><strong>A0 to A13</strong> is decode. Times are for 51 users and 6 tokens per user.</li>
@@ -502,7 +503,7 @@
 </tr>
 <tr>
 <td>A9</td>
-<td>Skip a rescale that isn't needed</td>
+<td>Less work between the two multiplies</td>
 <td class="num">3,272.7</td>
 <td class="num">−6.4%</td>
 <td class="num">1.68×</td>
@@ -566,11 +567,17 @@
 <li><strong>Change:</strong> one thread now starts two hardware bulk copies per page, and the hardware does the rest.</li>
 <li><strong>Result:</strong> the multiply units went from 60% to 66% busy.</li>
 </ul>
-<p><strong>A9: skip a rescale that isn't needed (−6.4%).</strong></p>
+<p><strong>A9: less work between the two multiplies (−6.4%).</strong></p>
 <ul>
-<li><strong>Problem:</strong> the running result has to be rescaled whenever a page contains a better match than all pages before it. The kernel rescaled after every page, even when nothing had changed.</li>
-<li><strong>Change:</strong> a group of threads now skips the rescale when none of its rows has a new maximum.</li>
-<li><strong>Result:</strong> the multiply units went from 66% to 71% busy, and the output is still the same bit for bit.</li>
+<li><strong>Problem:</strong> the kernel did work after every page that is often not needed. For example, the running result has to be rescaled only when a page contains a better match than all pages before it. The kernel rescaled every time.</li>
+<li><strong>Change:</strong> this step holds four changes. They were timed together, so the gain can't be split between them:<ul>
+<li>A group of threads skips the rescale when none of its rows has a new maximum.</li>
+<li>It skips hiding the keys that a token may not see when the whole page is visible.</li>
+<li>It finds a row's largest value by comparing in pairs, instead of one value after another.</li>
+<li>It computes the exponentials with fewer instructions.</li>
+</ul>
+</li>
+<li><strong>Result:</strong> the multiply units went from 66% to 71% busy, and the output was the same bit for bit in every case tested.</li>
 </ul>
 <p><em>Failed attempt, A10: reorder the two groups of threads so that one always multiplies while the other unpacks.</em> A page took 4,517 cycles instead of 4,422. The idle time was real, but it couldn't be filled. Unpacking and multiplying share the same schedulers, so moving a multiply next to the unpacking slows both.</p>
 <p><strong>A12: hand pages over in the way that suits the number of tokens (−3.9%).</strong></p>
@@ -730,9 +737,9 @@
 </tr>
 <tr>
 <td>Unpacking the cache</td>
-<td>Inside the attention kernel, for each piece of work</td>
+<td>Inside the attention kernel, for each piece of work. FlashInfer's second prefill kernel, for sm_100 only, <a href="https://github.com/flashinfer-ai/flashinfer/blob/v0.7.8/csrc/cake_fmha_super_nvfp4/prefill.cu#L16-L17" target="_blank" rel="noopener">unpacks once per call</a> in a kernel of its own</td>
 <td>Once per call, in a small kernel of its own</td>
-<td>No</td>
+<td>Only for the second kernel</td>
 </tr>
 </tbody>
 </table></div>
@@ -741,9 +748,9 @@
 <li><strong>Q5 scales in smaller groups.</strong> An 8-bit number covers a narrow range, so very small values lose digits. Q5 gives every 32 numbers their own power-of-two scale, for the queries, keys, values and weights. This card's 8-bit multiply takes such a scale as an input. In FlashInfer's kernel, a weight starts to lose digits when it is about 28,700 times smaller than the largest one for that query token.</li>
 <li><strong>Q5 divides by the rounded weights.</strong> It adds up the same rounded weights that it multiplies with. FlashInfer adds them up before rounding.</li>
 <li><strong>Q5 rounds one thing less.</strong> FlashInfer's kernel also rounds the output to 8 bits. Q5 returns 16 bits, as the stock kernel on this card does.</li>
-<li><strong>Q5 unpacks the cache once.</strong> That is step Q4 below.</li>
+<li><strong>Q5 unpacks the cache once.</strong> That is step Q4 below. The 33 builds unpack it inside the attention kernel. FlashInfer's second prefill kernel, for sm_100 only, does it once per call as Q5 does.</li>
 </ul>
-<p><strong>So the 8-bit arithmetic isn't new, but running it on sm_120 over this cache is the work of Q1 to Q5.</strong> FlashInfer's kernels can't run here: they are built for other architectures, and they expect pages of 16 tokens where this cache has 64. The two were therefore compared by reading the code, not by measuring speed or accuracy.</p>
+<p><strong>So the 8-bit arithmetic isn't new, but running it on sm_120 over this cache is the work of Q1 to Q5.</strong> FlashInfer's kernels can't run here: they are built for other architectures, and they expect pages of 16 or 128 tokens where this cache has 64. The two were therefore compared by reading the code, not by measuring speed or accuracy.</p>
 <p><strong>This changes the output, so it needed its own quality check.</strong> Section 6 has the result.</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
 <thead>
@@ -810,7 +817,7 @@
 <p><strong>Q4: unpack the cache once per call (−17.2%).</strong></p>
 <ul>
 <li><strong>Problem:</strong> each of the 188 SMs unpacked every page for itself.</li>
-<li><strong>Change:</strong> a short first kernel unpacks the whole document into a 99 MB buffer, and all SMs read from it.</li>
+<li><strong>Change:</strong> a short first kernel unpacks the whole document into a 99 MB buffer, and all SMs read from it. FlashInfer's second prefill kernel for sm_100 does the same.</li>
 <li><strong>Why it works:</strong> the buffer fits in the 128 MiB L2 cache, so reading the larger unpacked data costs no more than reading the packed data did.</li>
 <li><strong>Result:</strong> the multiply units went from 55% to 67% busy.</li>
 </ul>
@@ -861,12 +868,12 @@
 <p><strong>A kernel also has to pass these tests:</strong></p>
 <ul>
 <li><strong>Single values:</strong> at most 2 in 100,000 output values may be further off than a fixed tolerance. The tolerance is 0.025 plus 4% of the correct value for decode, and 0.01 plus 1.6% for prefill.</li>
-<li><strong>Awkward inputs:</strong> shuffled pages, shuffled requests, documents of very different lengths, and invalid data behind each document's last token.</li>
+<li><strong>Awkward inputs:</strong> shuffled pages, shuffled requests, documents of very different lengths, and the largest possible values behind each document's last token.</li>
 <li><strong>Repeatability:</strong> two runs on the same input must give the same output, bit for bit.</li>
 <li><strong>New data:</strong> a recorded CUDA graph is replayed with different inputs. This catches a kernel that remembers something from an earlier call.</li>
 </ul>
 <p>A13 passes all 16 cases, and P6 and Q5 pass all 19 of theirs. The test file also runs each kernel with its newest key left out, and that version has to fail.</p>
-<p><strong>NVIDIA's checking tool finds no errors in the three kernels.</strong> <code>compute-sanitizer</code> looks for invalid memory accesses, data races, synchronisation errors and reads of memory that was never written. The race check of A13 on the full-size input with unequal request lengths ran out of time, so a smaller input covers that case. The logs are in <code>results/sanitizer/</code>.</p>
+<p><strong>NVIDIA's checking tool finds no errors in the three kernels.</strong> <code>compute-sanitizer</code> looks for invalid memory accesses, data races, synchronisation errors and reads of memory that was never written. The race check of A13 on the full-size input with unequal request lengths ran out of time, so a smaller input covers that case. P6 and Q5 were checked on the input with 2,048 keys only. The logs are in <code>results/sanitizer/</code>.</p>
 <p><strong>Q5 is compared with 8-bit arithmetic, not with exact arithmetic.</strong> FlashInfer's own 8-bit kernels round the same inputs, as section 5 shows, but that alone doesn't prove Q5 is accurate enough. On the recorded calls, the rounding to 8 bits alone moves the output 0.02 to 0.04 away from the exact result. In a running server, over all 13 layers, Q5's output is up to 0.07 away from the stock kernel's. For the exact kernel P6 the same figure is 0.0017.</p>
 <h3 id="does-the-model-still-answer-as-well">Does The Model Still Answer As Well?</h3>
 <p><strong>A per-layer error can't answer that, so the check ran in the vLLM server.</strong> It used 24 documents of about 190,000 tokens. P6 serves as the yardstick. Its arithmetic is exact, so its distance from stock shows how much ordinary rounding moves a score.</p>
@@ -914,7 +921,7 @@
 </table></div>
 <p>Perplexity measures how surprised the model is by a text, and lower is better. The ± values are 95% intervals.</p>
 <ul>
-<li><strong>On plain text Q5 scores the same as stock.</strong> The difference is smaller than its interval, and smaller than the difference of the exact kernel.</li>
+<li><strong>On plain text Q5 shows no measurable difference from stock.</strong> The difference is smaller than its interval, and smaller than the difference of the exact kernel.</li>
 <li><strong>Q5 missed one question of 960.</strong> The model looked for a code that is in the document, didn't find it, and ran out of room to answer. One miss is too few to tell a small loss from chance.</li>
 <li><strong>Inside a chat prompt Q5 scores better than stock,</strong> on 22 of 24 documents. The reason isn't known, so it isn't counted as a gain.</li>
 </ul>
@@ -946,7 +953,7 @@
 </tbody>
 </table></div>
 <p>Every 50th decode call was also computed by the stock kernel, 897 calls in each run. A13's output was never more than 0.0035 away from it.</p>
-<p><strong>The check needed a server that repeats itself.</strong> vLLM picks a kernel called Humming for this model's 4-bit linear layers. With it, the stock server gave the same document a slightly different score each time. With vLLM's Marlin kernel, two documents scored five times each, over three server starts, gave the same score for every token. The check therefore used Marlin. The speed results in section 8 use Humming, vLLM's default, in every setup.</p>
+<p><strong>The check needed a server that repeats itself.</strong> vLLM picks a kernel called Humming for this model's 4-bit linear layers. With it, the stock server gave the same document a slightly different score each time. With vLLM's Marlin kernel, two documents scored five times each, over three server starts, gave the same score for every token. The check therefore used Marlin. With Humming, Q5 scored −1.32% ± 0.42 on plain text and answered 960 of 960 questions. That lower perplexity doesn't show up with Marlin, so it isn't counted as a gain. The speed results in section 8 use Humming, vLLM's default, in every setup.</p>
 <h2 id="7-methodology">7. Methodology</h2>
 <h3 id="how-each-time-is-measured">How Each Time Is Measured</h3>
 <ul>
@@ -1092,7 +1099,7 @@
 <li>The profile of the current kernel shows where time is lost, and how much could be won there.</li>
 <li>One change is picked, and its expected gain is written down before the work starts.</li>
 <li>The new kernel is checked for correctness and for speed.</li>
-<li>If it is better, it becomes the starting point of the next step. If not, the reason is measured and recorded.</li>
+<li>If it is better, or a later step needs it, it becomes the starting point of the next step. If not, the reason is measured and recorded.</li>
 </ol>
 <h2 id="8-end-to-end-impact">8. End-To-End Impact</h2>
 <h3 id="test-setup">Test Setup</h3>
@@ -1213,6 +1220,7 @@
 <li><strong>Q5 needs a long context.</strong> At 64K keys and more it is 2.4× faster than stock. At 2,048 keys the stock kernel wins.</li>
 <li><strong>Q5 changes the arithmetic.</strong> The quality check found no loss, but it covers 24 documents, 960 questions, and 15 images and videos. It can't rule out a small loss on other tasks. P6 is the choice where the output has to stay as exact as the stock kernel's.</li>
 <li><strong>A13's lead over the fastest stock kernel depends on the number of proposed tokens.</strong> It is 1.66× at 6 tokens per user, and 1.27× to 1.29× at 4 and 8.</li>
+<li><strong>A13 doesn't handle three rare inputs.</strong> It reads an invalid (NaN) scale in the cache as a normal number. If all scores of one page overflow, the whole output row becomes NaN. A request of length 0 between other requests may make the kernel wait forever. The first two were reproduced on another version of the same code. The third was shown with a model of the schedule, not on a GPU. None of the three occurs in the recorded calls.</li>
 </ul>
 <h3 id="lessons-for-anyone-writing-sm_120-kernels">Lessons For Anyone Writing sm_120 Kernels</h3>
 <p><strong>About where the time goes:</strong></p>
