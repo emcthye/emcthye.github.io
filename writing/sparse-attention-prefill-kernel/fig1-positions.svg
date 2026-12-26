@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="One sparse attention call of a prompt, RTX PRO 6000 Blackwell Server Edition">
+<title>One sparse attention call of a prompt, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" fill="#191919" text-anchor="start" font-weight="600" >One sparse attention call of a prompt, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" fill="#666666" text-anchor="start" font-weight="400" >7,616 prompt tokens, Qwen4-35B-A3B, BF16. Median of 30 runs x 2 rounds, whiskers p10 to p90. SM clock locked at 2,250 MHz, L2 emptied before each run.</text>
+<text x="40.0" y="655.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Source: results/final-bench/. Lower is better.</text>
+<line x1="110.0" y1="563.0" x2="1160.0" y2="563.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="100.0" y="567.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">0</text>
+<line x1="110.0" y1="480.4" x2="1160.0" y2="480.4" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="484.4" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">2,000</text>
+<line x1="110.0" y1="397.8" x2="1160.0" y2="397.8" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="401.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">4,000</text>
+<line x1="110.0" y1="315.2" x2="1160.0" y2="315.2" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="319.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">6,000</text>
+<line x1="110.0" y1="232.6" x2="1160.0" y2="232.6" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="236.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">8,000</text>
+<line x1="110.0" y1="150.0" x2="1160.0" y2="150.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="154.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">10,000</text>
+<text x="48.0" y="356.5" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" transform="rotate(-90 48.0 356.5)">µs per call</text>
+<rect x="110" y="102" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="128.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM default</text>
+<rect x="236.8" y="102" width="12" height="12" rx="2" fill="#6a4ce2"/>
+<text x="254.8" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM PR 75862, best settings</text>
+<rect x="474.0" y="102" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="492.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM, best settings</text>
+<rect x="649.1" y="102" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="667.1" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >B20p</text>
+<line x1="720.7" y1="108.0" x2="738.7" y2="108.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="744.7" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Reference time</text>
+<path d="M146.5,563.0 V251.5 Q146.5,247.5 150.5,247.5 H166.5 Q170.5,247.5 170.5,251.5 V563.0 Z" fill="#f47230"/>
+<line x1="158.5" y1="247.2" x2="158.5" y2="247.7" stroke="#191919" stroke-width="1"/>
+<line x1="154.5" y1="247.2" x2="162.5" y2="247.2" stroke="#191919" stroke-width="1"/>
+<line x1="154.5" y1="247.7" x2="162.5" y2="247.7" stroke="#191919" stroke-width="1"/>
+<path d="M172.5,563.0 V385.4 Q172.5,381.4 176.5,381.4 H192.5 Q196.5,381.4 196.5,385.4 V563.0 Z" fill="#6a4ce2"/>
+<line x1="184.5" y1="380.8" x2="184.5" y2="381.5" stroke="#191919" stroke-width="1"/>
+<line x1="180.5" y1="380.8" x2="188.5" y2="380.8" stroke="#191919" stroke-width="1"/>
+<line x1="180.5" y1="381.5" x2="188.5" y2="381.5" stroke="#191919" stroke-width="1"/>
+<path d="M198.5,563.0 V366.9 Q198.5,362.9 202.5,362.9 H218.5 Q222.5,362.9 222.5,366.9 V563.0 Z" fill="#00b894"/>
+<line x1="210.5" y1="362.6" x2="210.5" y2="363.1" stroke="#191919" stroke-width="1"/>
+<line x1="206.5" y1="362.6" x2="214.5" y2="362.6" stroke="#191919" stroke-width="1"/>
+<line x1="206.5" y1="363.1" x2="214.5" y2="363.1" stroke="#191919" stroke-width="1"/>
+<path d="M224.5,563.0 V523.0 Q224.5,519.0 228.5,519.0 H244.5 Q248.5,519.0 248.5,523.0 V563.0 Z" fill="#257de0"/>
+<line x1="236.5" y1="518.9" x2="236.5" y2="519.1" stroke="#191919" stroke-width="1"/>
+<line x1="232.5" y1="518.9" x2="240.5" y2="518.9" stroke="#191919" stroke-width="1"/>
+<line x1="232.5" y1="519.1" x2="240.5" y2="519.1" stroke="#191919" stroke-width="1"/>
+<line x1="134.5" y1="526.7" x2="260.5" y2="526.7" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="197.5" y="587.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >Start of prompt</text>
+<text x="197.5" y="609.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >7.18× faster</text>
+<path d="M321.5,563.0 V204.0 Q321.5,200.0 325.5,200.0 H341.5 Q345.5,200.0 345.5,204.0 V563.0 Z" fill="#f47230"/>
+<line x1="333.5" y1="199.7" x2="333.5" y2="200.4" stroke="#191919" stroke-width="1"/>
+<line x1="329.5" y1="199.7" x2="337.5" y2="199.7" stroke="#191919" stroke-width="1"/>
+<line x1="329.5" y1="200.4" x2="337.5" y2="200.4" stroke="#191919" stroke-width="1"/>
+<path d="M347.5,563.0 V356.8 Q347.5,352.8 351.5,352.8 H367.5 Q371.5,352.8 371.5,356.8 V563.0 Z" fill="#6a4ce2"/>
+<line x1="359.5" y1="352.7" x2="359.5" y2="352.9" stroke="#191919" stroke-width="1"/>
+<line x1="355.5" y1="352.7" x2="363.5" y2="352.7" stroke="#191919" stroke-width="1"/>
+<line x1="355.5" y1="352.9" x2="363.5" y2="352.9" stroke="#191919" stroke-width="1"/>
+<path d="M373.5,563.0 V335.2 Q373.5,331.2 377.5,331.2 H393.5 Q397.5,331.2 397.5,335.2 V563.0 Z" fill="#00b894"/>
+<line x1="385.5" y1="330.9" x2="385.5" y2="331.3" stroke="#191919" stroke-width="1"/>
+<line x1="381.5" y1="330.9" x2="389.5" y2="330.9" stroke="#191919" stroke-width="1"/>
+<line x1="381.5" y1="331.3" x2="389.5" y2="331.3" stroke="#191919" stroke-width="1"/>
+<path d="M399.5,563.0 V457.6 Q399.5,453.6 403.5,453.6 H419.5 Q423.5,453.6 423.5,457.6 V563.0 Z" fill="#257de0"/>
+<line x1="411.5" y1="453.5" x2="411.5" y2="453.8" stroke="#191919" stroke-width="1"/>
+<line x1="407.5" y1="453.5" x2="415.5" y2="453.5" stroke="#191919" stroke-width="1"/>
+<line x1="407.5" y1="453.8" x2="415.5" y2="453.8" stroke="#191919" stroke-width="1"/>
+<line x1="309.5" y1="463.8" x2="435.5" y2="463.8" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="372.5" y="587.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >After 23K tokens</text>
+<text x="372.5" y="609.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >3.32× faster</text>
+<path d="M496.5,563.0 V203.5 Q496.5,199.5 500.5,199.5 H516.5 Q520.5,199.5 520.5,203.5 V563.0 Z" fill="#f47230"/>
+<line x1="508.5" y1="199.2" x2="508.5" y2="199.8" stroke="#191919" stroke-width="1"/>
+<line x1="504.5" y1="199.2" x2="512.5" y2="199.2" stroke="#191919" stroke-width="1"/>
+<line x1="504.5" y1="199.8" x2="512.5" y2="199.8" stroke="#191919" stroke-width="1"/>
+<path d="M522.5,563.0 V356.7 Q522.5,352.7 526.5,352.7 H542.5 Q546.5,352.7 546.5,356.7 V563.0 Z" fill="#6a4ce2"/>
+<line x1="534.5" y1="352.6" x2="534.5" y2="352.9" stroke="#191919" stroke-width="1"/>
+<line x1="530.5" y1="352.6" x2="538.5" y2="352.6" stroke="#191919" stroke-width="1"/>
+<line x1="530.5" y1="352.9" x2="538.5" y2="352.9" stroke="#191919" stroke-width="1"/>
+<path d="M548.5,563.0 V334.8 Q548.5,330.8 552.5,330.8 H568.5 Q572.5,330.8 572.5,334.8 V563.0 Z" fill="#00b894"/>
+<line x1="560.5" y1="330.5" x2="560.5" y2="330.9" stroke="#191919" stroke-width="1"/>
+<line x1="556.5" y1="330.5" x2="564.5" y2="330.5" stroke="#191919" stroke-width="1"/>
+<line x1="556.5" y1="330.9" x2="564.5" y2="330.9" stroke="#191919" stroke-width="1"/>
+<path d="M574.5,563.0 V443.9 Q574.5,439.9 578.5,439.9 H594.5 Q598.5,439.9 598.5,443.9 V563.0 Z" fill="#257de0"/>
+<line x1="586.5" y1="439.8" x2="586.5" y2="440.1" stroke="#191919" stroke-width="1"/>
+<line x1="582.5" y1="439.8" x2="590.5" y2="439.8" stroke="#191919" stroke-width="1"/>
+<line x1="582.5" y1="440.1" x2="590.5" y2="440.1" stroke="#191919" stroke-width="1"/>
+<line x1="484.5" y1="451.9" x2="610.5" y2="451.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="547.5" y="587.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >After 46K</text>
+<text x="547.5" y="609.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >2.95× faster</text>
+<path d="M671.5,563.0 V204.2 Q671.5,200.2 675.5,200.2 H691.5 Q695.5,200.2 695.5,204.2 V563.0 Z" fill="#f47230"/>
+<line x1="683.5" y1="199.8" x2="683.5" y2="200.5" stroke="#191919" stroke-width="1"/>
+<line x1="679.5" y1="199.8" x2="687.5" y2="199.8" stroke="#191919" stroke-width="1"/>
+<line x1="679.5" y1="200.5" x2="687.5" y2="200.5" stroke="#191919" stroke-width="1"/>
+<path d="M697.5,563.0 V356.4 Q697.5,352.4 701.5,352.4 H717.5 Q721.5,352.4 721.5,356.4 V563.0 Z" fill="#6a4ce2"/>
+<line x1="709.5" y1="352.3" x2="709.5" y2="352.5" stroke="#191919" stroke-width="1"/>
+<line x1="705.5" y1="352.3" x2="713.5" y2="352.3" stroke="#191919" stroke-width="1"/>
+<line x1="705.5" y1="352.5" x2="713.5" y2="352.5" stroke="#191919" stroke-width="1"/>
+<path d="M723.5,563.0 V334.7 Q723.5,330.7 727.5,330.7 H743.5 Q747.5,330.7 747.5,334.7 V563.0 Z" fill="#00b894"/>
+<line x1="735.5" y1="330.5" x2="735.5" y2="330.9" stroke="#191919" stroke-width="1"/>
+<line x1="731.5" y1="330.5" x2="739.5" y2="330.5" stroke="#191919" stroke-width="1"/>
+<line x1="731.5" y1="330.9" x2="739.5" y2="330.9" stroke="#191919" stroke-width="1"/>
+<path d="M749.5,563.0 V449.4 Q749.5,445.4 753.5,445.4 H769.5 Q773.5,445.4 773.5,449.4 V563.0 Z" fill="#257de0"/>
+<line x1="761.5" y1="445.3" x2="761.5" y2="445.6" stroke="#191919" stroke-width="1"/>
+<line x1="757.5" y1="445.3" x2="765.5" y2="445.3" stroke="#191919" stroke-width="1"/>
+<line x1="757.5" y1="445.6" x2="765.5" y2="445.6" stroke="#191919" stroke-width="1"/>
+<line x1="659.5" y1="456.1" x2="785.5" y2="456.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="722.5" y="587.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >After 69K</text>
+<text x="722.5" y="609.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >3.09× faster</text>
+<path d="M846.5,563.0 V201.6 Q846.5,197.6 850.5,197.6 H866.5 Q870.5,197.6 870.5,201.6 V563.0 Z" fill="#f47230"/>
+<line x1="858.5" y1="197.4" x2="858.5" y2="198.0" stroke="#191919" stroke-width="1"/>
+<line x1="854.5" y1="197.4" x2="862.5" y2="197.4" stroke="#191919" stroke-width="1"/>
+<line x1="854.5" y1="198.0" x2="862.5" y2="198.0" stroke="#191919" stroke-width="1"/>
+<path d="M872.5,563.0 V356.6 Q872.5,352.6 876.5,352.6 H892.5 Q896.5,352.6 896.5,356.6 V563.0 Z" fill="#6a4ce2"/>
+<line x1="884.5" y1="352.4" x2="884.5" y2="352.6" stroke="#191919" stroke-width="1"/>
+<line x1="880.5" y1="352.4" x2="888.5" y2="352.4" stroke="#191919" stroke-width="1"/>
+<line x1="880.5" y1="352.6" x2="888.5" y2="352.6" stroke="#191919" stroke-width="1"/>
+<path d="M898.5,563.0 V334.6 Q898.5,330.6 902.5,330.6 H918.5 Q922.5,330.6 922.5,334.6 V563.0 Z" fill="#00b894"/>
+<line x1="910.5" y1="330.3" x2="910.5" y2="330.8" stroke="#191919" stroke-width="1"/>
+<line x1="906.5" y1="330.3" x2="914.5" y2="330.3" stroke="#191919" stroke-width="1"/>
+<line x1="906.5" y1="330.8" x2="914.5" y2="330.8" stroke="#191919" stroke-width="1"/>
+<path d="M924.5,563.0 V460.8 Q924.5,456.8 928.5,456.8 H944.5 Q948.5,456.8 948.5,460.8 V563.0 Z" fill="#257de0"/>
+<line x1="936.5" y1="456.6" x2="936.5" y2="457.1" stroke="#191919" stroke-width="1"/>
+<line x1="932.5" y1="456.6" x2="940.5" y2="456.6" stroke="#191919" stroke-width="1"/>
+<line x1="932.5" y1="457.1" x2="940.5" y2="457.1" stroke="#191919" stroke-width="1"/>
+<line x1="834.5" y1="468.1" x2="960.5" y2="468.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="897.5" y="587.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >After 91K</text>
+<text x="897.5" y="609.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >3.44× faster</text>
+<path d="M1021.5,563.0 V201.9 Q1021.5,197.9 1025.5,197.9 H1041.5 Q1045.5,197.9 1045.5,201.9 V563.0 Z" fill="#f47230"/>
+<line x1="1033.5" y1="197.4" x2="1033.5" y2="198.2" stroke="#191919" stroke-width="1"/>
+<line x1="1029.5" y1="197.4" x2="1037.5" y2="197.4" stroke="#191919" stroke-width="1"/>
+<line x1="1029.5" y1="198.2" x2="1037.5" y2="198.2" stroke="#191919" stroke-width="1"/>
+<path d="M1047.5,563.0 V356.2 Q1047.5,352.2 1051.5,352.2 H1067.5 Q1071.5,352.2 1071.5,356.2 V563.0 Z" fill="#6a4ce2"/>
+<line x1="1059.5" y1="352.1" x2="1059.5" y2="352.3" stroke="#191919" stroke-width="1"/>
+<line x1="1055.5" y1="352.1" x2="1063.5" y2="352.1" stroke="#191919" stroke-width="1"/>
+<line x1="1055.5" y1="352.3" x2="1063.5" y2="352.3" stroke="#191919" stroke-width="1"/>
+<path d="M1073.5,563.0 V334.5 Q1073.5,330.5 1077.5,330.5 H1093.5 Q1097.5,330.5 1097.5,334.5 V563.0 Z" fill="#00b894"/>
+<line x1="1085.5" y1="330.3" x2="1085.5" y2="330.6" stroke="#191919" stroke-width="1"/>
+<line x1="1081.5" y1="330.3" x2="1089.5" y2="330.3" stroke="#191919" stroke-width="1"/>
+<line x1="1081.5" y1="330.6" x2="1089.5" y2="330.6" stroke="#191919" stroke-width="1"/>
+<path d="M1099.5,563.0 V431.8 Q1099.5,427.8 1103.5,427.8 H1119.5 Q1123.5,427.8 1123.5,431.8 V563.0 Z" fill="#257de0"/>
+<line x1="1111.5" y1="427.6" x2="1111.5" y2="427.9" stroke="#191919" stroke-width="1"/>
+<line x1="1107.5" y1="427.6" x2="1115.5" y2="427.6" stroke="#191919" stroke-width="1"/>
+<line x1="1107.5" y1="427.9" x2="1115.5" y2="427.9" stroke="#191919" stroke-width="1"/>
+<line x1="1009.5" y1="443.9" x2="1135.5" y2="443.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1072.5" y="587.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >After 114K</text>
+<text x="1072.5" y="609.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >2.70× faster</text>
+<text x="635.0" y="633.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >B20p against vLLM&apos;s default, at six positions in a prompt</text>
+</svg>

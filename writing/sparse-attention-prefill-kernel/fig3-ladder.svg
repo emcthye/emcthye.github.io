@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="From vLLM&apos;s kernel to B20p, RTX PRO 6000 Blackwell Server Edition">
+<title>From vLLM&apos;s kernel to B20p, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" fill="#191919" text-anchor="start" font-weight="600" >From vLLM&apos;s kernel to B20p, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" fill="#666666" text-anchor="start" font-weight="400" >Average (geometric mean) over the six prompt positions. SM clock locked at 2,250 MHz, L2 emptied before each run.</text>
+<text x="40.0" y="655.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Source: results/final-bench/, all timed in one session. Lower is better.</text>
+<line x1="110.0" y1="571.0" x2="970.0" y2="571.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="100.0" y="575.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">0</text>
+<line x1="110.0" y1="478.8" x2="970.0" y2="478.8" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="482.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">2,000</text>
+<line x1="110.0" y1="386.6" x2="970.0" y2="386.6" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="390.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">4,000</text>
+<line x1="110.0" y1="294.4" x2="970.0" y2="294.4" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="298.4" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">6,000</text>
+<line x1="110.0" y1="202.2" x2="970.0" y2="202.2" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="206.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">8,000</text>
+<line x1="110.0" y1="110.0" x2="970.0" y2="110.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="100.0" y="114.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">10,000</text>
+<text x="48.0" y="340.5" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" transform="rotate(-90 48.0 340.5)">µs per call</text>
+<line x1="110.0" y1="174.3" x2="970.0" y2="174.3" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="980.0" y="178.3" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM default 8,605</text>
+<line x1="110.0" y1="318.1" x2="970.0" y2="318.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="980.0" y="322.1" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM, best settings 5,486</text>
+<line x1="110.0" y1="341.8" x2="970.0" y2="341.8" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="980.0" y="345.8" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >PR 75862, best settings 4,972</text>
+<line x1="110.0" y1="472.1" x2="970.0" y2="472.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="980.0" y="476.1" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Reference time 2,145</text>
+<path d="M169.7,571.0 V365.1 Q169.7,361.1 173.7,361.1 H189.7 Q193.7,361.1 193.7,365.1 V571.0 Z" fill="#257de0"/>
+<text x="181.7" y="353.1" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4,552</text>
+<text x="181.7" y="353.1" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >4,552</text>
+<text x="181.7" y="595.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >B0</text>
+<text x="181.7" y="615.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >Shared reads</text>
+<path d="M313.0,571.0 V389.8 Q313.0,385.8 317.0,385.8 H333.0 Q337.0,385.8 337.0,389.8 V571.0 Z" fill="#257de0"/>
+<text x="325.0" y="377.8" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4,018</text>
+<text x="325.0" y="377.8" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >4,018</text>
+<text x="325.0" y="595.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >B2p</text>
+<text x="325.0" y="615.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >Cheaper setup</text>
+<path d="M456.3,571.0 V437.2 Q456.3,433.2 460.3,433.2 H476.3 Q480.3,433.2 480.3,437.2 V571.0 Z" fill="#257de0"/>
+<text x="468.3" y="425.2" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">2,990</text>
+<text x="468.3" y="425.2" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >2,990</text>
+<text x="468.3" y="595.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >B5m</text>
+<text x="468.3" y="615.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >Cores kept fed</text>
+<path d="M599.7,571.0 V449.6 Q599.7,445.6 603.7,445.6 H619.7 Q623.7,445.6 623.7,449.6 V571.0 Z" fill="#257de0"/>
+<text x="611.7" y="437.6" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">2,719</text>
+<text x="611.7" y="437.6" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >2,719</text>
+<text x="611.7" y="595.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >B9c</text>
+<text x="611.7" y="615.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >Skipped work</text>
+<path d="M743.0,571.0 V463.5 Q743.0,459.5 747.0,459.5 H763.0 Q767.0,459.5 767.0,463.5 V571.0 Z" fill="#257de0"/>
+<text x="755.0" y="451.5" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">2,418</text>
+<text x="755.0" y="451.5" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >2,418</text>
+<text x="755.0" y="595.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >B18i</text>
+<text x="755.0" y="615.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >Fewer instructions</text>
+<path d="M886.3,571.0 V463.4 Q886.3,459.4 890.3,459.4 H906.3 Q910.3,459.4 910.3,463.4 V571.0 Z" fill="#257de0"/>
+<text x="898.3" y="451.4" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="600" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">2,421</text>
+<text x="898.3" y="451.4" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >2,421</text>
+<text x="898.3" y="595.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600" >B20p</text>
+<text x="898.3" y="615.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >Fixed for the server</text>
+</svg>

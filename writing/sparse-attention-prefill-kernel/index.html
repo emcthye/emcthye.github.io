@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A 3.55× Faster Sparse Attention Prefill Kernel On RTX PRO 6000 Blackwell Server Edition · Jason Thye</title>
+  <meta name="description" content="A sparse attention prefill kernel for Qwen4-35B-A3B that is 3.55× faster on average than vLLM&#x27;s default on the RTX PRO 6000 Blackwell Server Edition, step by step, with the failed attempts and the code to reproduce it.">
+  <meta name="author" content="Jason Thye">
+  <link rel="canonical" href="https://emcthye.github.io/writing/sparse-attention-prefill-kernel/">
+
+  <meta property="og:type" content="article">
+  <meta property="article:published_time" content="2026-12-26">
+  <meta property="og:title" content="A 3.55× Faster Sparse Attention Prefill Kernel On RTX PRO 6000 Blackwell Server Edition">
+  <meta property="og:description" content="A sparse attention prefill kernel for Qwen4-35B-A3B that is 3.55× faster on average than vLLM&#x27;s default on the RTX PRO 6000 Blackwell Server Edition, step by step, with the failed attempts and the code to reproduce it.">
+  <meta property="og:url" content="https://emcthye.github.io/writing/sparse-attention-prefill-kernel/">
+  <meta property="og:image" content="https://emcthye.github.io/writing/sparse-attention-prefill-kernel/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bar chart of average time per sparse attention call: vLLM default 8,605 µs, vLLM with its best settings 5,486 µs, best existing kernel 4,972 µs, this kernel 2,421 µs">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16x16.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="../../site.css" rel="stylesheet">
+  <link href="../../article.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav is-scrolled">
+    <div class="container nav__inner">
+      <a class="brand" href="../../" aria-label="Jason Thye, home">
+        <span class="brand__mark" aria-hidden="true">JT</span><span>Jason Thye</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a class="hide-sm" href="../../#writing">Writing</a>
+        <a class="hide-sm" href="../../#projects">Projects</a>
+        <a class="btn btn--sm" href="../../resume.html">Résumé</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <header class="article-head">
+      <div class="container">
+        <span class="eyebrow">Worklog · GPU kernels</span>
+        <h1>A 3.55× Faster Sparse Attention Prefill Kernel On RTX PRO 6000 Blackwell Server Edition: A Worklog</h1>
+        <p class="article-head__by"><a href="../../">Jason Thye</a> · <time datetime="2026-12-26">26 December 2026</time> · File paths in this post refer to the code repo</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="https://github.com/emcthye/qsa-prefill-sm120" target="_blank" rel="noopener">Code and results</a>
+          <a class="btn" href="https://github.com/emcthye/qsa-prefill-sm120/releases/tag/v1.0" target="_blank" rel="noopener">Profiler reports</a>
+        </div>
+      </div>
+    </header>
+    <div class="container article">
+      <details class="toc" open>
+        <summary>Contents</summary>
+        <ol>
+<li><a href="#1-tldr">1. TL;DR</a></li>
+<li><a href="#2-the-problem">2. The Problem</a></li>
+<li><a href="#3-the-hardware">3. The Hardware</a></li>
+<li><a href="#4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</a></li>
+<li><a href="#5-the-worklog">5. The Worklog</a></li>
+<li><a href="#6-correctness">6. Correctness</a></li>
+<li><a href="#7-methodology">7. Methodology</a></li>
+<li><a href="#8-end-to-end-impact">8. End-To-End Impact</a></li>
+<li><a href="#9-limits-and-lessons">9. Limits And Lessons</a></li>
+<li><a href="#10-reproduce">10. Reproduce</a></li>
+        </ol>
+      </details>
+      <article class="prose">
+<h2 id="1-tldr">1. TL;DR</h2>
+<p>B20p is a faster kernel for the sparse attention step of Qwen4-35B-A3B while the model reads a prompt (prefill). It runs on one RTX PRO 6000 Blackwell Server Edition, whose chip architecture is called sm_120. It was compared with the kernel vLLM uses by default, that same kernel with its settings tuned for this card, two FlashInfer kernels, and the kernel in an open vLLM pull request. It is faster than all of them at every prompt position tested.</p>
+<figure><a href="fig1-positions.svg"><img src="fig1-positions.svg" alt="Time per sparse attention call at six prompt positions for vLLM's default, vLLM pull request 75862, tuned vLLM and B20p" width="1200" height="675" loading="lazy"></a><figcaption>Figure 1: time per call at six positions in a prompt. Each bar is a median, with a whisker from the 10th to the 90th percentile. The dashes are the reference time explained in section 4. Data: <code>results/final-bench/</code> in the repo.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Prompt tokens already read</th>
+<th class="num">0</th>
+<th class="num">23K</th>
+<th class="num">46K</th>
+<th class="num">69K</th>
+<th class="num">91K</th>
+<th class="num">114K</th>
+<th class="num">Average</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM default, µs</td>
+<td class="num">7,639.6</td>
+<td class="num">8,789.2</td>
+<td class="num">8,802.5</td>
+<td class="num">8,785.2</td>
+<td class="num">8,846.8</td>
+<td class="num">8,839.1</td>
+<td class="num">8,605.2</td>
+</tr>
+<tr>
+<td>vLLM, best settings, µs</td>
+<td class="num">4,844.3</td>
+<td class="num">5,613.8</td>
+<td class="num">5,623.4</td>
+<td class="num">5,625.5</td>
+<td class="num">5,626.0</td>
+<td class="num">5,630.1</td>
+<td class="num">5,485.6</td>
+</tr>
+<tr>
+<td>vLLM PR 75862, best settings, µs</td>
+<td class="num">4,397.5</td>
+<td class="num">5,088.9</td>
+<td class="num">5,091.2</td>
+<td class="num">5,098.7</td>
+<td class="num">5,095.6</td>
+<td class="num">5,103.9</td>
+<td class="num">4,972.0</td>
+</tr>
+<tr>
+<td><strong>B20p (this kernel), µs</strong></td>
+<td class="num"><strong>1,064.5</strong></td>
+<td class="num"><strong>2,647.7</strong></td>
+<td class="num"><strong>2,979.9</strong></td>
+<td class="num"><strong>2,846.4</strong></td>
+<td class="num"><strong>2,571.8</strong></td>
+<td class="num"><strong>3,273.8</strong></td>
+<td class="num"><strong>2,420.8</strong></td>
+</tr>
+<tr>
+<td>B20p vs vLLM default</td>
+<td class="num">7.18×</td>
+<td class="num">3.32×</td>
+<td class="num">2.95×</td>
+<td class="num">3.09×</td>
+<td class="num">3.44×</td>
+<td class="num">2.70×</td>
+<td class="num"><strong>3.55×</strong></td>
+</tr>
+<tr>
+<td>B20p vs vLLM, best settings</td>
+<td class="num">4.55×</td>
+<td class="num">2.12×</td>
+<td class="num">1.89×</td>
+<td class="num">1.98×</td>
+<td class="num">2.19×</td>
+<td class="num">1.72×</td>
+<td class="num">2.27×</td>
+</tr>
+<tr>
+<td>B20p vs PR 75862, best settings</td>
+<td class="num">4.13×</td>
+<td class="num">1.92×</td>
+<td class="num">1.71×</td>
+<td class="num">1.79×</td>
+<td class="num">1.98×</td>
+<td class="num">1.56×</td>
+<td class="num">2.05×</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every average time per call in this post is a geometric mean over the six positions.</p>
+<ul>
+<li><strong>3.55× faster than vLLM's default on average.</strong> The first position lifts that average, because a prompt's first tokens have few earlier tokens to choose from. At the other five positions the gain is 2.70× to 3.44×.</li>
+<li><strong>2.05× faster than the best existing kernel.</strong> That kernel is in a pull request that is still open. Against the kernel vLLM ships today, at the best settings found for this card, the gain is 2.27×.</li>
+<li><strong>The main idea is to share reads.</strong> Neighbouring tokens of a prompt attend to many of the same earlier tokens. B20p reads those once for a group of 16 neighbours, where vLLM's kernel reads them again for each one. The idea itself is not new, and section 4 credits the earlier work.</li>
+<li><strong>The gain doesn't come from the clock setting.</strong> The GPU's clock was locked at 2,250 MHz for the table above, so that the times are repeatable. At the card's default clocks, B20p is 3.26× faster than vLLM's default at the 69K position.</li>
+<li><strong>In the vLLM server</strong> (61 users, 126,000-token prompts, 4,096 output tokens each, 3 runs per kernel), the median time to first token is 16.7% shorter than with vLLM's default, and the server produces 11.4% more output tokens per second.</li>
+<li><strong>No loss of answer quality was measured.</strong> The kernel's numerical error is about the same as vLLM's own. On 200 questions of LongBench-v2, a question-answering test with long texts, the scores are too close to tell apart (section 6).</li>
+<li><strong>NVIDIA's sanitizer tools find no errors.</strong> All four were run on B20p. The race checker was also run on two copies with a deliberate race, and it caught both (section 6).</li>
+</ul>
+<h2 id="2-the-problem">2. The Problem</h2>
+<h3 id="the-model-and-the-call">The Model And The Call</h3>
+<p><strong>The model is <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B" target="_blank" rel="noopener"><code>Qwen/Qwen4-35B-A3B</code></a>, and 10 of its 40 layers use query-selected sparse attention.</strong> In normal attention, every token looks at every token before it, so the work per token grows with the length of the prompt. In sparse attention, each token looks at a limited selection. The other 30 layers use linear attention and are not part of this work.</p>
+<p><strong>Each token attends to at most 2,051 earlier tokens, however long the prompt is.</strong> A separate step before this kernel selects them:</p>
+<ul>
+<li>512 blocks of 4 tokens, chosen from everything before the token. That is 2,048 tokens.</li>
+<li>Up to 3 of the most recent tokens, which don't fill a block yet.</li>
+</ul>
+<p><strong>In FlashInfer's terms, this is a call to <code>qsa_sparse_paged_attention</code> with these parameters:</strong> 7,616 query rows (one per prompt token), 16 query heads, 2 key-value heads, a head size of 256, BF16 values, and a key-value cache stored in pages of 1,088 tokens. With 2 key-value heads, 8 query heads share the same keys and values.</p>
+<p><strong>One call does four things for each query row:</strong></p>
+<ol>
+<li><strong>Gather:</strong> it reads the keys and values of the selected tokens from the cache.</li>
+<li><strong>Score:</strong> it multiplies the query by the keys and applies a softmax.</li>
+<li><strong>Combine:</strong> it multiplies the resulting weights by the values.</li>
+<li><strong>Gate:</strong> it scales the output by a gate that the model supplies.</li>
+</ol>
+<h3 id="the-workload">The Workload</h3>
+<p><strong>The server is vLLM on one card with 61 users.</strong> Each user sends a 126,000-token prompt and gets 4,096 tokens back. vLLM reads prompts in pieces of about 7,616 tokens, and each piece makes one sparse attention call per sparse layer.</p>
+<p><strong>This was the largest single kernel in a prompt step.</strong> In a profile of vLLM's default, it took 80.5 ms of each 357.5 ms step, or 23%, including its small calls for tokens being generated. The next largest kernel took 46.8 ms.</p>
+<h3 id="neighbouring-tokens-choose-mostly-the-same-blocks">Neighbouring Tokens Choose Mostly The Same Blocks</h3>
+<p><strong>The whole design rests on one measurement.</strong> The block selections were recorded from two real 126,000-token prompts: 17 pieces per prompt and 10 layers, which gives 340 calls. For each group of 16 neighbouring query rows, the blocks that at least one row needs were counted:</p>
+<ul>
+<li>If the 16 rows shared nothing, the group would need 16 times the blocks of one row.</li>
+<li>The recorded groups usually need about 4 times as many. Over the 340 calls, the figure goes from 1.5 to 6.2.</li>
+</ul>
+<figure><a href="fig2-overlap.svg"><img src="fig2-overlap.svg" alt="Blocks needed by 16 neighbouring query rows, as a multiple of one row's blocks, for 340 recorded calls" width="1200" height="675" loading="lazy"></a><figcaption>Figure 2: blocks that 16 neighbouring query rows need together, as a multiple of what one row needs. Each dot is one recorded call, and the line is the median at each position. Data: <code>results/study/qsa-overlap/overlap.jsonl</code>.</figcaption></figure>
+<p><strong>A kernel that reads every row's tokens separately therefore reads the same data about four times over.</strong></p>
+<p><strong>The benchmark uses six of these recorded calls.</strong> They sit at six positions in the first prompt, and each one is the layer with the middle amount of sharing at that position. Their groups need 1.7 to 4.9 times the blocks of one row. The block selections are real, while the queries, keys, values and gates are random numbers.</p>
+<h2 id="3-the-hardware">3. The Hardware</h2>
+<p><strong>The RTX PRO 6000 Blackwell Server Edition is the 600 W, passively cooled version of the card.</strong> It has 188 SMs (the GPU's processor blocks), 128 MiB of L2 cache and 96 GB of GDDR7 memory. The Workstation and Max-Q editions have different power limits and clocks, so their times will differ.</p>
+<p><strong>Three measured limits matter for this kernel.</strong> They were measured with the SM clock locked at 2,250 MHz:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Measured</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tensor cores, BF16 inputs with FP32 sums</td>
+<td>431.9 TFLOP/s</td>
+<td><code>microbench/mma.cu</code>: all SMs, with independent sums in each warp (32 threads that run together)</td>
+</tr>
+<tr>
+<td>L2 cache, long continuous reads</td>
+<td>7.1 TB/s</td>
+<td><code>microbench/l2.cu</code>: repeated reads of data that fits in L2</td>
+</tr>
+<tr>
+<td>GPU memory, reads</td>
+<td>1,537 GB/s</td>
+<td><code>microbench/dram.cu</code>: a buffer far larger than L2</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>One more limit had to be measured for this kernel: reading scattered rows.</strong> The selected tokens lie all over the cache, in rows of 512 bytes, so a speed measured on continuous reads might not apply. <code>microbench/rowgather.cu</code> reads rows in random order from a set of a given size:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Size of the data being read</th>
+<th class="num">16 MiB</th>
+<th class="num">128 MiB</th>
+<th class="num">160 MiB</th>
+<th class="num">192 MiB</th>
+<th class="num">256 MiB</th>
+<th class="num">512 MiB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scattered 512-byte rows, GB/s</td>
+<td class="num">7,149</td>
+<td class="num">7,133</td>
+<td class="num">6,566</td>
+<td class="num">4,235</td>
+<td class="num">2,924</td>
+<td class="num">1,990</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Scattered rows are as fast as continuous ones while the data fits in L2.</strong> The six benchmark calls touch between 15 and 157 MiB of keys and values, so most of the reading can come from L2 at close to full speed.</p>
+<p><strong>The chip decides which instructions are available.</strong> The sm_120 architecture has no <code>wgmma</code> and no <code>tcgen05</code>, the instructions that Hopper and the B200 use for matrix multiplies. Its tensor cores are driven by <code>mma.sync</code>, which takes its inputs from registers. Data goes from L2 to shared memory with <code>cp.async</code>, a copy that runs in the background, and from there to registers with <code>ldmatrix</code>.</p>
+<h2 id="4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</h2>
+<h3 id="the-kernels-to-beat">The Kernels To Beat</h3>
+<p><strong>Five existing kernels were timed, each at the best settings found.</strong> All of them ran on the same GPU, in one session, on the same six calls, and had to pass the same correctness check:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th class="num">Average, µs</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM default</td>
+<td class="num">8,605.2</td>
+<td>As shipped</td>
+</tr>
+<tr>
+<td>FlashInfer, default backend</td>
+<td class="num">7,481.3</td>
+<td>It has none</td>
+</tr>
+<tr>
+<td>FlashInfer, experimental <code>b12x</code> backend</td>
+<td class="num">6,338.5</td>
+<td>Best of 3, which is its own default</td>
+</tr>
+<tr>
+<td>vLLM PR 75862, author's settings</td>
+<td class="num">5,738.4</td>
+<td>As submitted</td>
+</tr>
+<tr>
+<td>vLLM, best settings</td>
+<td class="num">5,485.6</td>
+<td>Best of 64</td>
+</tr>
+<tr>
+<td><strong>vLLM PR 75862, best settings</strong></td>
+<td class="num"><strong>4,972.0</strong></td>
+<td>Best of 64</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>vLLM's kernel gains a lot from tuning alone.</strong> It is written in Triton, a Python-based language for GPU kernels, and has three launch settings: how many tokens one step handles, how many parts the work is split into, and how many warps each block of threads has. All 64 combinations were tried at all six positions. The best one (16 tokens, 1 part, 4 warps) is 1.57× faster than vLLM's own choice on this card.</li>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/75862" target="_blank" rel="noopener">vLLM PR 75862</a> is open and not merged.</strong> It changes how the same Triton kernel loads its keys. The version measured is commit <code>4badb0b3</code>. Its author chose the settings on the Max-Q edition of the card, so the same 64 combinations were tried here too, and the same one won.</li>
+<li><strong>The FlashInfer kernels were given two advantages.</strong> They expect the selected tokens in a different format, and the time to convert is not counted. The <code>b12x</code> kernel also doesn't apply the gate. With the gate added it takes 7,120.5 µs.</li>
+</ul>
+<h3 id="prior-work">Prior Work</h3>
+<p><strong>Sharing reads between neighbouring queries was done before.</strong> This work adds an implementation for this GPU, with larger groups:</p>
+<ul>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/55430" target="_blank" rel="noopener">vLLM #55430</a> (closed, not merged)</strong> shared reads in a Triton kernel for another chip of the same generation, sm_121. Its groups have 2 rows by default.</li>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/69735" target="_blank" rel="noopener">vLLM #69735</a> (merged)</strong> made vLLM use a FlashInfer kernel with groups of 8 rows. It supports data-centre Blackwell GPUs and not sm_120.</li>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/56240" target="_blank" rel="noopener">vLLM #56240</a> (open draft)</strong> is an earlier integration of that FlashInfer kernel.</li>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/54873" target="_blank" rel="noopener">vLLM #54873</a> (merged)</strong> improved vLLM's own Triton kernel for this step.</li>
+<li><strong><a href="https://github.com/flashinfer-ai/flashinfer/pull/10402" target="_blank" rel="noopener">FlashInfer #10402</a> (merged)</strong> made FlashInfer's default backend work on SM12x GPUs. Its description says it aims at correct results there and not at speed. It is the "default backend" row above.</li>
+</ul>
+<h3 id="the-reference-time">The Reference Time</h3>
+<p><strong>The reference time says how long a design would need if the card ran at its measured limits throughout.</strong> It is the longer of two times: reading the needed keys and values from L2, and doing the matrix multiplies on the tensor cores.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Design</th>
+<th>What sets the time</th>
+<th class="num">Reference time, average</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each row reads its own tokens</td>
+<td>L2 reads</td>
+<td class="num">4,395 µs</td>
+</tr>
+<tr>
+<td>Groups of 16 rows share reads</td>
+<td>Tensor cores</td>
+<td class="num">2,145 µs</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Sharing reads cuts the reference time in half.</strong> The best existing kernel, at 4,972 µs, is already close to the limit of the first design. Getting much faster needed the second one.</p>
+<p><strong>Sharing also has a cost.</strong> The kernel multiplies all 16 rows by all the blocks of the group, including blocks that a row did not select. Those results are masked out before the softmax. The group does more multiplications than 16 separate rows would, but far fewer reads.</p>
+<p><strong>The second reference time is a yardstick and not a hard limit.</strong> It counts every multiplication in the group, and B20p skips part of them (section 5). B20p takes 1.13× this reference on average, and 1.10× to 1.21× at the single positions.</p>
+<h2 id="5-the-worklog">5. The Worklog</h2>
+<h3 id="how-to-read-the-steps">How To Read The Steps</h3>
+<p><strong>Each step changed one thing or combined two earlier changes.</strong> A step was kept if it was faster and its output was still correct. Kernel names show the order: B0 is the first kernel that shares reads, and B20p is the final one. There were more than 30 steps, and many gained only 1% to 2%, so this section groups them into five waves.</p>
+<figure><a href="fig3-ladder.svg"><img src="fig3-ladder.svg" alt="Average time of six kept kernels from B0 to B20p, with the existing kernels and the reference time as dashed lines" width="1200" height="675" loading="lazy"></a><figcaption>Figure 3: average time over the six positions for the last kernel of each wave. All were timed in the same session as the baselines.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>Wave</th>
+<th class="num">Average, µs</th>
+<th class="num">Change</th>
+<th class="num">vs vLLM default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM default</td>
+<td>—</td>
+<td class="num">8,605.2</td>
+<td class="num">—</td>
+<td class="num">1.00×</td>
+</tr>
+<tr>
+<td>vLLM, best settings</td>
+<td>—</td>
+<td class="num">5,485.6</td>
+<td class="num">−36.3%</td>
+<td class="num">1.57×</td>
+</tr>
+<tr>
+<td>B0</td>
+<td>Share reads between 16 rows</td>
+<td class="num">4,552.4</td>
+<td class="num">−17.0%</td>
+<td class="num">1.89×</td>
+</tr>
+<tr>
+<td>B2p</td>
+<td>Make the setup cheaper</td>
+<td class="num">4,018.3</td>
+<td class="num">−11.7%</td>
+<td class="num">2.14×</td>
+</tr>
+<tr>
+<td>B5m</td>
+<td>Keep the tensor cores fed</td>
+<td class="num">2,989.8</td>
+<td class="num">−25.6%</td>
+<td class="num">2.88×</td>
+</tr>
+<tr>
+<td>B9c</td>
+<td>Skip work nobody needs</td>
+<td class="num">2,719.1</td>
+<td class="num">−9.1%</td>
+<td class="num">3.16×</td>
+</tr>
+<tr>
+<td>B18i</td>
+<td>Spend fewer instructions</td>
+<td class="num">2,417.7</td>
+<td class="num">−11.1%</td>
+<td class="num">3.56×</td>
+</tr>
+<tr>
+<td><strong>B20p</strong></td>
+<td>Make it correct in a server</td>
+<td class="num"><strong>2,420.8</strong></td>
+<td class="num">+0.1%</td>
+<td class="num"><strong>3.55×</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Gains quoted for a single step inside a wave come from the development runs, which are in <code>results/steps/</code>. Those ran in several sessions, so they show the size of each step and are not added to the table.</p>
+<h3 id="a-design-that-was-dropped">A Design That Was Dropped</h3>
+<p><strong>The first design kept separate reads for every row and tried to do them better.</strong> Its first version took 10,262 µs. Smaller tiles (a tile is the set of tokens handled in one step), so that three blocks of threads fit on each SM, brought it to 7,398 µs. Loading the next tile during the current one brought it to 6,601 µs.</p>
+<p><strong>It was stopped there.</strong> The first, plain version of the shared-read design was already faster, and the separate-read design could never go below about 4,395 µs.</p>
+<h3 id="wave-1-share-reads-between-16-rows-b0-170">Wave 1: Share Reads Between 16 Rows (B0, −17.0%)</h3>
+<p><strong>B0 has two kernels written in CuTe DSL, NVIDIA's Python language for GPU kernels:</strong></p>
+<ol>
+<li><strong>The setup kernel</strong> takes each group of 16 neighbouring rows and builds a sorted list of the blocks that at least one of them selected. For each block it also stores a 64-bit mask that says which row uses which of the 4 tokens.</li>
+<li><strong>The attention kernel</strong> goes through that list 64 tokens at a time. It loads the keys and values once, multiplies them with all 16 rows and 8 query heads together, and sets the score of every token a row didn't select to minus infinity.</li>
+</ol>
+<p><strong>Sixteen rows fit the hardware well.</strong> With 8 query heads per key-value head they make 128 rows of matrix multiply, a size the tensor cores handle efficiently.</p>
+<p><strong>The result for each row is the same as if it had been computed alone,</strong> apart from rounding.</p>
+<h3 id="wave-2-make-the-setup-cheaper-b2p-117">Wave 2: Make The Setup Cheaper (B2p, −11.7%)</h3>
+<ul>
+<li><strong>Problem:</strong> B0's attention kernel needed more registers than a thread can have, so some values were moved to slower memory and back. The setup kernel took 254 µs at the 69K position, because it sorted up to 8,192 entries in 91 passes.</li>
+<li><strong>Changes:</strong> the attention kernel was rearranged to need fewer registers. The sort was replaced by a bitmap: each selected block sets one bit, and counting the bits before it gives its place in the sorted list.</li>
+<li><strong>Result:</strong> needing fewer registers cut the time by 7.1%, and the bitmap cut it by 5.7%. In the final kernel the setup takes 24 µs at the same position.</li>
+</ul>
+<h3 id="wave-3-keep-the-tensor-cores-fed-b5m-256">Wave 3: Keep The Tensor Cores Fed (B5m, −25.6%)</h3>
+<p><strong>This was the largest wave.</strong> In B0, the tensor cores ran at 52% of their peak rate at the 69K position, because loading and multiplying took turns.</p>
+<ul>
+<li><strong>Load ahead (B3k, −13.4%).</strong> Shared memory is split into slots that are used in turn. While the tensor cores work on one slot, the next one is being filled.</li>
+<li><strong>Start the longest groups first (B4p, −9.0%).</strong> Some groups need far more blocks than others. The threads now stay on the GPU and take groups from a list sorted by length, so no long group is left to run alone at the end.</li>
+<li><strong>Wait for one slot and not for everyone (B5m, −5.6%).</strong> Before, all 256 threads of a block stopped at a common barrier several times per tile. Now each slot has its own pair of hardware barriers (mbarriers), one that says "full" and one that says "empty". Warps no longer have to run in step.</li>
+</ul>
+<h3 id="wave-4-skip-work-nobody-needs-b9c-91">Wave 4: Skip Work Nobody Needs (B9c, −9.1%)</h3>
+<p><strong>A group's list contains many blocks that only a few of its rows selected.</strong> Multiplying the other rows by those blocks is wasted.</p>
+<ul>
+<li><strong>Skip multiplications (B6s, −3.7%).</strong> Each warp handles two rows. If neither needs a 16-token piece of the tile, the warp can skip that multiplication.</li>
+<li><strong>Skip loads (B6z, −3.1%).</strong> Tokens that no row uses are filled with zeros by a copy of size 0, which costs no read from L2.</li>
+<li><strong>Put similar rows together (B8r, −1.4%).</strong> A multiplication can only be skipped if both rows of a warp can skip it. A small extra kernel pairs rows with similar selections.</li>
+</ul>
+<p><strong>Together they remove about a third of the multiplications.</strong> At the last five positions, B9c does 66% to 70% of the group's full multiplication work. At the first position it does 96%, because there nearly every row uses nearly every block.</p>
+<h3 id="wave-5-spend-fewer-instructions-b18i-111">Wave 5: Spend Fewer Instructions (B18i, −11.1%)</h3>
+<p><strong>The remaining gains were small and came one after the other.</strong> While the tensor cores wait for a warp to calculate an address, they do nothing, so the main loop was trimmed instruction by instruction. These steps mattered most:</p>
+<ul>
+<li><strong>Calculate the addresses of the next tile once per tile (B12g, −2.5%).</strong> They had been worked out again for each of the four loads. This took the instructions a warp spends on loading from about 236 to about 111 per tile.</li>
+<li><strong>Shorten the end of each group (B12e, −1.2%).</strong> The final step for each group now passes its results through shared memory and writes them in larger pieces.</li>
+<li><strong>Free each slot right after its last use (B13w, −2.4%),</strong> so the next load can start earlier.</li>
+<li><strong>Keep fixed address offsets in registers (B15r and B16c).</strong> The compiler had been rebuilding them in every tile.</li>
+<li><strong>Start the next group during the end of the current one (B18i, −0.9%).</strong></li>
+</ul>
+<p><strong>The search stopped at B18i.</strong> The project's stopping rule was three steps in a row that gain less than 2%.</p>
+<h3 id="make-it-correct-in-a-server-b19w-and-b20p">Make It Correct In A Server (B19w And B20p)</h3>
+<p><strong>Two problems only appeared when the kernel ran inside vLLM.</strong> Fixing them did not change the speed.</p>
+<ul>
+<li><strong>B19w: very large caches.</strong> vLLM keeps its key-value cache in one buffer of about 12.7 billion values. The kernel calculated positions in it with 32-bit numbers, which can only count to about 2.1 billion. It refused such buffers. B19w uses 64-bit numbers for every such position.</li>
+<li><strong>B20p: padding rows.</strong> When vLLM starts, it sends calls with rows that belong to no request, marked with the request number −1. B19w used that −1 to look up a table and read memory outside it. B20p gives such rows an output of zero and reads nothing for them.</li>
+</ul>
+<h3 id="what-didnt-work">What Didn't Work</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Idea</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B5c</td>
+<td>Skip multiplications before the slots had their own barriers</td>
+<td>0.8% slower. The same idea was 3.7% faster one step later, in B6s</td>
+</tr>
+<tr>
+<td>B7k</td>
+<td>Split each load into two halves</td>
+<td>0.2% faster, too little to keep</td>
+</tr>
+<tr>
+<td>B8b</td>
+<td>Load rows with the row gather of TMA, the GPU's bulk copy unit, instead of <code>cp.async</code></td>
+<td>4.7% slower</td>
+</tr>
+<tr>
+<td>B16f</td>
+<td>Start one of the value loads a step earlier</td>
+<td>0.1% faster, too little to keep</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="where-the-time-goes-in-b20p">Where The Time Goes In B20p</h3>
+<p><strong>Almost all of it is the attention kernel.</strong> Nsight Compute, NVIDIA's profiler, gives these numbers for the 69K position. It runs the kernels one at a time:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th class="num">Time</th>
+<th class="num">Tensor-core rate, share of peak</th>
+<th class="num">L2, share of peak</th>
+<th class="num">Memory reads, share of peak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B0: setup</td>
+<td class="num">253.7 µs</td>
+<td class="num">0%</td>
+<td class="num">4%</td>
+<td class="num">4%</td>
+</tr>
+<tr>
+<td>B0: attention</td>
+<td class="num">4,979.6 µs</td>
+<td class="num">52%</td>
+<td class="num">25%</td>
+<td class="num">4%</td>
+</tr>
+<tr>
+<td>B20p: setup</td>
+<td class="num">23.7 µs</td>
+<td class="num">0%</td>
+<td class="num">15%</td>
+<td class="num">42%</td>
+</tr>
+<tr>
+<td>B20p: ordering</td>
+<td class="num">19.8 µs</td>
+<td class="num">0%</td>
+<td class="num">6%</td>
+<td class="num">27%</td>
+</tr>
+<tr>
+<td>B20p: attention</td>
+<td class="num">2,779.4 µs</td>
+<td class="num">61%</td>
+<td class="num">39%</td>
+<td class="num">7%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Neither L2 nor GPU memory is the limit.</strong> In the attention kernel, both have plenty of room left.</li>
+<li><strong>The tensor cores still have room too.</strong> They run at 61% of their peak. Multiplying that by the kernel's time gives about two thirds of the reference work, which matches the share left after wave 4.</li>
+<li><strong>So the distance to the reference time looks better than it is.</strong> B20p takes 1.10× the reference time at this position, but only because it skips a third of the work. It takes about 1.6× the time the tensor cores need for the work it does do.</li>
+</ul>
+<h3 id="what-the-steps-show">What The Steps Show</h3>
+<ul>
+<li><strong>The change of design came first and made the rest possible.</strong> The best existing kernel is close to the limit of separate reads. No amount of tuning would have taken that design to 2,421 µs.</li>
+<li><strong>The largest gain after that came from keeping the tensor cores supplied,</strong> not from reading less.</li>
+<li><strong>Two good ideas don't always add up, and the order matters.</strong> Skipping multiplications gained little or lost time until each slot had its own barriers.</li>
+</ul>
+<h2 id="6-correctness">6. Correctness</h2>
+<h3 id="the-kernel-check">The Kernel Check</h3>
+<p><strong>Every kernel has to match a reference calculated in FP32.</strong> There is no industry standard for how close it has to be, so this project chose two limits:</p>
+<ul>
+<li><strong>The output as a whole can be off by at most 1%.</strong> This is the relative L2 error: the size of the total error divided by the size of the correct output.</li>
+<li><strong>Each output value can be off by at most 2% of its correct value, plus 0.01.</strong> NumPy's <code>allclose</code> and PyTorch's <code>assert_close</code> use the same kind of rule.</li>
+</ul>
+<p><strong>B20p passes with room to spare.</strong> Its relative L2 error on the six benchmark calls is 0.0024 to 0.0026, about a quarter of the limit. It passes three sets of tests:</p>
+<ul>
+<li><strong>The correctness test has 20 cases.</strong> They include calls with 1 to 8,192 rows, two requests in one call, scattered cache pages, padding rows, and a CUDA graph (a stored sequence of GPU launches) that is replayed with new selections.</li>
+<li><strong>A separate audit has 32 cases with inputs never used during development.</strong> One has a cache of more than 2 billion values, which is the case B19w fixed. For part of the rows the reference is calculated in FP64.</li>
+<li><strong>The output is the same on every run,</strong> bit for bit.</li>
+</ul>
+<p><strong>The check itself is tested too.</strong> A kernel with a deliberate bug drops the last selected block of each row. It fails 15 of 17 cases. The two it passes cannot show the bug: one has a row with no blocks to drop, and the other only asks for the same output twice.</p>
+<h3 id="what-the-race-checker-reports">What The Race Checker Reports</h3>
+<p><strong>NVIDIA's compute-sanitizer has four tools, and none of them finds an error in B20p.</strong> Three of them, <code>memcheck</code>, <code>initcheck</code> and <code>synccheck</code>, look for bad memory accesses, reads of memory that was never written, and wrong use of barriers. The fourth, <code>racecheck</code>, looks for two threads using the same memory without waiting for each other. It matters most here, because background copies fill one slot of shared memory while other threads read the slot before it.</p>
+<p><strong>A clean report only means something if the tool would notice a real race.</strong> In B20p, each thread asks the hardware to signal the slot's "full" barrier once its copies have landed (<code>cp.async.mbarrier.arrive</code>). Three changed copies of the kernel show what the tool makes of that signal:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th>What the race checker reports</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>B20p</strong></td>
+<td><strong>0 errors</strong></td>
+<td><strong>Correct</strong></td>
+</tr>
+<tr>
+<td>Threads signal without waiting for their copies to land</td>
+<td>60 errors</td>
+<td>Correct</td>
+</tr>
+<tr>
+<td>Nobody waits at one slot's barrier</td>
+<td>10 errors</td>
+<td>Wrong</td>
+</tr>
+<tr>
+<td>B20p, with the barrier's address compiled as a register plus an offset</td>
+<td>60 errors</td>
+<td>Correct</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The second and third versions have real races, and the tool catches both.</strong> The second one still gave correct output in this run, so comparing outputs would have missed it.</li>
+<li><strong>The reports for the last version are false alarms.</strong> It has the same barriers, the same order and the same instruction as B20p. Only the way the barrier's address is written differs.</li>
+<li><strong>B20p used to be compiled in that last form,</strong> because the compiler folds the offset into the instruction by itself. The kernel now sends the address through a broadcast within the warp, which stops that. FlashInfer's own sparse attention kernel for sm_120 does the same for the same reason.</li>
+</ul>
+<p><strong>The report also has to cover a full-size call.</strong> The attention kernel keeps one set of 256 threads on each of the card's 188 SMs, and each set works through a shared list of row groups. In a small call, no set gets a second group, so the check never sees whether the buffers are reused safely from one group to the next. On a full call of 7,616 rows, all four tools report 0 errors.</p>
+<p><strong>The fix costs no time.</strong> The output is bit-identical at all six positions, and the average time of the two forms differs by less than 0.1%. The fix was made after the benchmarks, so the other timings in this post belong to the kernel just before it. <code>tools/racecheck.sh</code> repeats all of these runs.</p>
+<h3 id="checks-inside-the-running-server">Checks Inside The Running Server</h3>
+<p><strong>The kernel was also checked on real data in vLLM:</strong></p>
+<ul>
+<li><strong>Numerical error:</strong> on six calls taken from a running server, B20p's relative L2 error is 0.00099 to 0.00143. vLLM's own kernel has 0.00093 to 0.00135 on the same rows.</li>
+<li><strong>Answer quality:</strong> LongBench-v2 is a question-answering test with long texts. On 200 of its questions the model scored 41.5% with B19w, 40.0% with vLLM's default and 42.5% with vLLM's kernel at its best settings. The margin of error is ±6.8 points, so the three can't be told apart.</li>
+</ul>
+<p><strong>The LongBench-v2 test ran with B19w, the version just before the final one.</strong> Without padding rows, B20p gives exactly the same output bits as B19w, so the result carries over.</p>
+<h2 id="7-methodology">7. Methodology</h2>
+<h3 id="how-each-time-is-measured">How Each Time Is Measured</h3>
+<ul>
+<li><strong>What is timed:</strong> one complete call, including the setup kernels. It is recorded as a CUDA graph and replayed 30 times, and the median is reported.</li>
+<li><strong>Cold cache:</strong> the L2 cache is emptied before each replay by reading 512 MiB of other data, so no replay profits from the one before it. That pass isn't timed.</li>
+<li><strong>Clock:</strong> the SM clock is locked at 2,250 MHz, as NVIDIA's CUTLASS profiling guidance recommends. The card's power limit is 600 W.</li>
+<li><strong>Two rounds:</strong> all kernels ran in one session on one GPU, once in order and once in reverse. The two rounds agree within 0.12% in every case but one, which differs by 0.67%.</li>
+</ul>
+<h3 id="does-the-clock-lock-flatter-the-result">Does The Clock Lock Flatter The Result?</h3>
+<p><strong>No, the gain is similar at the card's default clocks.</strong> Three kernels were timed again without the lock, at the 69K position:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernel, default clocks</th>
+<th class="num">µs per call</th>
+<th class="num">B20p is faster by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>B20p</strong></td>
+<td class="num"><strong>2,644.0</strong></td>
+<td class="num"></td>
+</tr>
+<tr>
+<td>vLLM default</td>
+<td class="num">8,617.7</td>
+<td class="num">3.26×</td>
+</tr>
+<tr>
+<td>vLLM PR 75862, best settings</td>
+<td class="num">4,748.3</td>
+<td class="num">1.80×</td>
+</tr>
+</tbody>
+</table></div>
+<p>With the lock, the same two ratios are 3.09× and 1.79×.</p>
+<h3 id="why-flashinfers-benchmark-tool-wasnt-used">Why FlashInfer's Benchmark Tool Wasn't Used</h3>
+<p><strong>FlashInfer's own tool, <code>flashinfer_benchmark.py</code>, has no test for this function.</strong> Its two kernels were therefore timed through FlashInfer's public functions, with the same benchmark scripts and inputs as everything else. They need a newer FlashInfer than the vLLM image contains, so they ran in a second software environment. B20p was timed in both environments, and the two averages differ by less than 0.1%.</p>
+<h3 id="versions">Versions</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU</td>
+<td>RTX PRO 6000 Blackwell Server Edition, sm_120, 188 SMs, 128 MiB L2, 96 GB, 600 W</td>
+</tr>
+<tr>
+<td>Driver</td>
+<td>620.85.02. The limits in section 3 were measured with 595.112.07, and a repeat with the newer driver agreed within 0.2%</td>
+</tr>
+<tr>
+<td>CUDA</td>
+<td>13.2 (nvcc 13.2.86)</td>
+</tr>
+<tr>
+<td>OS</td>
+<td>Ubuntu 26.04.1 LTS, Linux 7.0.0-44</td>
+</tr>
+<tr>
+<td>Python / PyTorch / Triton</td>
+<td>3.14 / 2.14.0+cu132 / 3.8.0</td>
+</tr>
+<tr>
+<td>CuTe DSL</td>
+<td>nvidia-cutlass-dsl 4.8.0</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td>commit <code>f247de72b</code>, from the public image <code>vllm/vllm-openai:qwen4-x86_64-cu132</code></td>
+</tr>
+<tr>
+<td>FlashInfer</td>
+<td>0.7.6 in that image; 0.7.8 at commit <code>521ab0f3</code> for the two FlashInfer kernels</td>
+</tr>
+<tr>
+<td>vLLM PR 75862</td>
+<td>commit <code>4badb0b3</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The full image digest is in <code>env/versions.md</code> in the repo.</p>
+<h3 id="how-the-kernels-were-made">How The Kernels Were Made</h3>
+<p><strong>An AI agent wrote the kernels.</strong> This was agent-driven kernel optimization, and every step followed the same loop:</p>
+<ol>
+<li>A profile of the current kernel was turned into a brief that asked for one change.</li>
+<li>The agent wrote a kernel for that brief and compared it with the kernel it started from.</li>
+<li>The kernel was then checked outside the agent, with the correctness check and the timing described here.</li>
+<li>It was kept or dropped on those results, and the best kernel became the start of the next step.</li>
+</ol>
+<p>The timing of every attempt is in <code>results/steps/</code>, including the ones that were dropped.</p>
+<h2 id="8-end-to-end-impact">8. End-To-End Impact</h2>
+<h3 id="test-setup">Test Setup</h3>
+<ul>
+<li><strong>Server:</strong> vLLM on one RTX PRO 6000 Blackwell Server Edition, with BF16 weights and cache, a context limit of 131,072 tokens, up to 8,192 tokens per step, and part of the key-value cache kept in the computer's main memory (vLLM's HiSparse connector).</li>
+<li><strong>Load:</strong> 61 users send their requests at the same moment. Each has a different 126,000-token prompt and asks for 4,096 output tokens.</li>
+<li><strong>Kernels:</strong> only the sparse attention kernel for prompt tokens changes. A small vLLM plugin swaps it (<code>bench/e2e/plugin/</code>). A swapped-in kernel file, such as B20p or the pull request's kernel, pays for one extra copy of its output per call, and the results include that cost.</li>
+<li><strong>Runs:</strong> three per kernel, each on a freshly started server.</li>
+</ul>
+<p><strong>What the columns mean:</strong></p>
+<ul>
+<li><strong>Time to first token</strong> includes the time a request waits for the users ahead of it. It is long here because all 61 prompts arrive at once.</li>
+<li><strong>Time per output token</strong> is the time from a user's first token to the last, divided by the number of tokens minus one.</li>
+<li><strong>P99</strong> is the 99th percentile, which with 61 users is close to the slowest one.</li>
+<li><strong>One user alone</strong> is the time to first token without other users, as the median of five prompts.</li>
+</ul>
+<h3 id="results">Results</h3>
+<p>Each cell is the average of three runs, with the lowest and highest run in brackets:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>Output tokens per second</th>
+<th>Time to first token, median</th>
+<th>Time to first token, P99</th>
+<th>Time per output token, median</th>
+<th>Time per output token, P99</th>
+<th>One user alone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM default</td>
+<td>440.3 [439.5–441.3]</td>
+<td>175.8 s [175.7–175.9]</td>
+<td>343.6 s [343.0–344.3]</td>
+<td>92.6 ms [92.3–92.8]</td>
+<td>127.5 ms [127.3–127.9]</td>
+<td>5.45 s [5.44–5.46]</td>
+</tr>
+<tr>
+<td>vLLM, best settings</td>
+<td>460.5 [459.0–463.5]</td>
+<td>161.3 s [160.9–161.6]</td>
+<td>315.9 s [315.7–316.0]</td>
+<td>90.0 ms [89.3–90.3]</td>
+<td>121.4 ms [120.8–121.7]</td>
+<td>5.05 s [4.94–5.17]</td>
+</tr>
+<tr>
+<td>PR 75862, best settings</td>
+<td>467.2 [464.2–472.1]</td>
+<td>158.7 s [157.4–159.7]</td>
+<td>311.1 s [308.8–312.4]</td>
+<td>88.8 ms [87.9–89.3]</td>
+<td>119.8 ms [118.7–120.3]</td>
+<td>4.87 s [4.84–4.91]</td>
+</tr>
+<tr>
+<td><strong>B20p</strong></td>
+<td><strong>490.4 [487.0–495.8]</strong></td>
+<td><strong>146.5 s [145.4–147.1]</strong></td>
+<td><strong>287.9 s [285.6–289.3]</strong></td>
+<td><strong>85.6 ms [84.6–86.2]</strong></td>
+<td><strong>113.8 ms [112.6–114.4]</strong></td>
+<td><strong>4.53 s [4.49–4.60]</strong></td>
+</tr>
+<tr>
+<td>B20p vs vLLM default</td>
+<td>+11.4%</td>
+<td>−16.7%</td>
+<td>−16.2%</td>
+<td>−7.5%</td>
+<td>−10.7%</td>
+<td>−16.9%</td>
+</tr>
+<tr>
+<td>B20p vs vLLM, best settings</td>
+<td>+6.5%</td>
+<td>−9.2%</td>
+<td>−8.9%</td>
+<td>−4.8%</td>
+<td>−6.2%</td>
+<td>−10.3%</td>
+</tr>
+<tr>
+<td>B20p vs PR 75862, best settings</td>
+<td>+5.0%</td>
+<td>−7.7%</td>
+<td>−7.5%</td>
+<td>−3.6%</td>
+<td>−5.0%</td>
+<td>−7.1%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The difference is larger than the noise.</strong> B20p's worst run is better than the best run of every other kernel, in every column.</li>
+<li><strong>Time per output token also improves, although this kernel only handles prompts.</strong> The most likely reason is that users who are already getting their answer share steps with prompts that are still being read, and those steps are now shorter.</li>
+<li><strong>The order of the runs was not perfect.</strong> The runs of vLLM's default, the pull request and B20p took turns. One run of vLLM's default had to be repeated later because Docker restarted, and it agrees with the other two. The three runs with vLLM's best settings came at the end.</li>
+</ul>
+<p><strong>The gain in the server is much smaller than 3.55×, and that's expected.</strong> This kernel was 23% of a prompt step, and reading prompts is only part of the work.</p>
+<h3 id="do-the-numbers-add-up">Do The Numbers Add Up?</h3>
+<p><strong>Yes, the time saved per call explains the time saved in the server.</strong> The slowest user waits until nearly all prompts have been read. That is 61 prompts of 126,000 tokens in pieces of 7,616, or about 1,009 steps with 10 calls each:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Compared with</th>
+<th class="num">Saved per call</th>
+<th>Predicted cut in P99 time to first token</th>
+<th class="num">Measured cut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vLLM default</td>
+<td class="num">6,184 µs</td>
+<td>about 62 s</td>
+<td class="num">55.7 s</td>
+</tr>
+<tr>
+<td>vLLM, best settings</td>
+<td class="num">3,065 µs</td>
+<td>about 31 s</td>
+<td class="num">28.0 s</td>
+</tr>
+<tr>
+<td>PR 75862, best settings</td>
+<td class="num">2,551 µs</td>
+<td>about 26 s</td>
+<td class="num">23.2 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>The measured cuts are about 10% smaller than predicted. The estimate treats every step as full and uses the average of the six positions, so it can only check the size of the gain.</p>
+<h2 id="9-limits-and-lessons">9. Limits And Lessons</h2>
+<h3 id="limits">Limits</h3>
+<ul>
+<li><strong>It was tested on one GPU model, one attention shape and BF16 only.</strong> It has not been run on the Workstation or Max-Q editions or on other sm_120 cards.</li>
+<li><strong>It handles prompt tokens only.</strong> While the model writes its answer, vLLM's own kernel still runs.</li>
+<li><strong>The gain depends on how much neighbouring tokens share.</strong> The recorded selections come from two prompts of one dataset, LongBench-v2. In a test with made-up selections, a version of this kernel adapted to FlashInfer's input format was slower than FlashInfer's default backend when neighbouring rows shared nothing: 8,514 µs against 7,617 µs. At 50% shared blocks it was 1.51× faster.</li>
+<li><strong>There is room left.</strong> The tensor cores run at 61% of their peak rate in the final kernel.</li>
+</ul>
+<h3 id="lessons">Lessons</h3>
+<p><strong>Four lessons are about the design and the process:</strong></p>
+<ul>
+<li><strong>Measure the data before tuning the kernel.</strong> How much neighbouring rows overlap decided the design, and no profile of the existing kernel shows it.</li>
+<li><strong>Work out the limit of a design before improving it.</strong> The separate-read design was dropped after three versions, because its limit was above what the other design promised.</li>
+<li><strong>Test combinations as steps of their own.</strong> An idea that loses time today can gain time after another change.</li>
+<li><strong>Test at the size of the real server.</strong> A kernel can pass every benchmark-sized test and still fail on a cache with more than 2 billion values.</li>
+</ul>
+<p><strong>Four lessons are about sm_120 and its tools:</strong></p>
+<ul>
+<li><strong>Scattered 512-byte rows are as fast as continuous reads,</strong> as long as the data fits in L2.</li>
+<li><strong>A <code>cp.async</code> with a source size of 0 fills shared memory with zeros</strong> without reading anything from L2.</li>
+<li><strong>One pair of mbarriers per slot beats a barrier for the whole block</strong> when loads and matrix multiplies overlap.</li>
+<li><strong><code>racecheck</code> can report false races for <code>cp.async.mbarrier.arrive</code>.</strong> It does so when the barrier's address is compiled as a register plus an offset. Broadcasting the address within the warp avoids that. A copy with a deliberate race shows whether the clean report can be trusted.</li>
+</ul>
+<h2 id="10-reproduce">10. Reproduce</h2>
+<p>Everything is in <a href="https://github.com/emcthye/qsa-prefill-sm120" target="_blank" rel="noopener">qsa-prefill-sm120</a>. This is the short version, and the README has the full one.</p>
+<ol>
+<li><strong>Get the hardware.</strong> One RTX PRO 6000 Blackwell Server Edition, with <code>sudo</code> to lock the clock and read the profiler's counters. The kernel benchmark needs about 10 GB of GPU memory.</li>
+<li><strong>Install the software.</strong> <code>env/setup.sh</code> builds the environment from the public vLLM image. <code>scripts/setup_fi_env.sh</code> builds the second one for the FlashInfer kernels.</li>
+<li><strong>Get the data, if you need it.</strong> The kernel benchmark needs no download, because the recorded block selections are in the repo. The server runs need the Qwen4-35B-A3B checkpoint and LongBench-v2.</li>
+<li><strong>Run the part you want,</strong> after <code>. env/activate.sh</code>:</li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Correctness test</td>
+<td><code>pytest tests</code></td>
+</tr>
+<tr>
+<td>One kernel at one position</td>
+<td><code>bench/run.sh 0 quick python bench/qsa_final.py --impl "stock file:kernels/cute_dsl/B20p_qsa_padding_rows.py" --samples d69k</code></td>
+</tr>
+<tr>
+<td>Settings sweep</td>
+<td><code>scripts/final_bench_qsa.sh 0 tune out/final-bench</code></td>
+</tr>
+<tr>
+<td>The tables in sections 1, 4 and 5</td>
+<td><code>TUNED_PR=16,1,4 TUNED_B12X=2 scripts/final_bench_qsa.sh 0 final out/final-bench</code></td>
+</tr>
+<tr>
+<td>Audit with new inputs</td>
+<td><code>bench/run.sh 0 audit python bench/qsa_audit.py file:kernels/cute_dsl/B20p_qsa_padding_rows.py</code></td>
+</tr>
+<tr>
+<td>Race checker and its controls</td>
+<td><code>tools/racecheck.sh 0</code></td>
+</tr>
+<tr>
+<td>The card's limits</td>
+<td><code>microbench/run.sh 0</code></td>
+</tr>
+<tr>
+<td>Server runs, 4 kernels × 3 runs</td>
+<td><code>bench/trace/fetch_longbench.sh &amp;&amp; MODEL_DIR=&lt;checkpoint&gt; scripts/server_runs.sh 0</code></td>
+</tr>
+<tr>
+<td>Figures</td>
+<td><code>scripts/make_figures.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<ol start="5">
+<li><strong>Compare with the table in section 1.</strong> Another driver, clock or edition changes the times. The ratios between kernels are the better thing to compare.</li>
+<li><strong>Look at the raw data if something differs.</strong> <code>results/README.md</code> lists every folder. The <a href="https://github.com/emcthye/qsa-prefill-sm120/releases/tag/v1.0" target="_blank" rel="noopener">v1.0 release</a> has the Nsight Compute reports of B0 and B20p.</li>
+</ol>
+      </article>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var toc = document.querySelector('.toc');
+      if (window.matchMedia('(max-width: 960px)').matches) toc.removeAttribute('open');
+      if (!('IntersectionObserver' in window)) return;
+      var links = {}, heads = document.querySelectorAll('.prose h2');
+      toc.querySelectorAll('a').forEach(function (a) { links[a.hash.slice(1)] = a; });
+      function mark() {
+        var cur = heads[0];
+        heads.forEach(function (x) { if (x.getBoundingClientRect().top < 140) cur = x; });
+        for (var id in links) links[id].removeAttribute('aria-current');
+        if (links[cur.id]) links[cur.id].setAttribute('aria-current', 'true');
+      }
+      mark(); window.addEventListener('scroll', mark, { passive: true });
+    })();
+  </script>
+</body>
+</html>

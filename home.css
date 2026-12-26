@@ -61,6 +61,7 @@ a.card:hover .card__arrow { color: var(--accent); transform: translate(2px, -2px
 /* Projects grid */
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
 .grid > .card--lead { grid-column: span 2; }
+.grid > .card--lead:last-child { grid-column: 1 / -1; }
 
 /* Experience timeline */
 .timeline { display: grid; gap: 0; }
