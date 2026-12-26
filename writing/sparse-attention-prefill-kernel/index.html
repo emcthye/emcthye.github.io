@@ -703,12 +703,12 @@
 </tbody>
 </table></div>
 <p>The full image digest is in <code>env/versions.md</code> in the repo.</p>
-<h3 id="how-the-kernels-were-made">How The Kernels Were Made</h3>
-<p><strong>An AI agent wrote the kernels.</strong> This was agent-driven kernel optimization, and every step followed the same loop:</p>
+<h3 id="how-each-step-was-decided">How Each Step Was Decided</h3>
+<p><strong>Every step followed the same loop:</strong></p>
 <ol>
-<li>A profile of the current kernel was turned into a brief that asked for one change.</li>
-<li>The agent wrote a kernel for that brief and compared it with the kernel it started from.</li>
-<li>The kernel was then checked outside the agent, with the correctness check and the timing described here.</li>
+<li>A profile of the current kernel showed where its time went, and one change was chosen from it.</li>
+<li>The new kernel was compared with the kernel it started from.</li>
+<li>It then went through the correctness check and the timing described here.</li>
 <li>It was kept or dropped on those results, and the best kernel became the start of the next step.</li>
 </ol>
 <p>The timing of every attempt is in <code>results/steps/</code>, including the ones that were dropped.</p>
@@ -852,6 +852,7 @@
 <li><strong>It was tested on one GPU model, one attention shape and BF16 only.</strong> It has not been run on the Workstation or Max-Q editions or on other sm_120 cards.</li>
 <li><strong>It handles prompt tokens only.</strong> While the model writes its answer, vLLM's own kernel still runs.</li>
 <li><strong>The gain depends on how much neighbouring tokens share.</strong> The recorded selections come from two prompts of one dataset, LongBench-v2. In a test with made-up selections, a version of this kernel adapted to FlashInfer's input format was slower than FlashInfer's default backend when neighbouring rows shared nothing: 8,514 µs against 7,617 µs. At 50% shared blocks it was 1.51× faster.</li>
+<li><strong>The kernel measured here needs finite values and keys that are not extremely large.</strong> The 16 rows of a group share their reads. If one row selects a value that is NaN or infinite, other rows of its group can become NaN too, while vLLM's kernel keeps it to the rows that select it. Keys around 10⁸ also gave NaN in a test, and keys around 10⁷ did not. The repo has a corrected version, B21a, that fixes both problems. It takes 0.8% longer: 2,436.5 µs on average against 2,417.9 µs in a side-by-side run. A call that does contain a NaN takes 20 to 24 ms instead of about 3 ms.</li>
 <li><strong>There is room left.</strong> The tensor cores run at 61% of their peak rate in the final kernel.</li>
 </ul>
 <h3 id="lessons">Lessons</h3>
