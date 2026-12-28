@@ -45,25 +45,29 @@
 .edu span { color: var(--muted); font-size: 8.6pt; display: block; }
 
 /* Main */
-.main { padding: 11mm 10mm 10mm 8mm; display: flex; flex-direction: column; gap: 4.6mm; }
+.main { padding: 11mm 10mm 8mm 8mm; display: flex; flex-direction: column; gap: 3.9mm; }
 .summary { color: var(--fg-2); font-size: 9.2pt; line-height: 1.5; }
 
 .job { break-inside: avoid; }
-.job + .job { margin-top: 2.7mm; }
+.job + .job { margin-top: 2.1mm; }
 .job__head { display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; }
 .job__title { font: 600 10pt/1.25 var(--font-display); letter-spacing: -0.01em; }
 .job__org { color: var(--accent); font-weight: 500; }
 .job__when { font: 7.8pt/1 var(--font-mono); color: var(--muted); white-space: nowrap; }
-.job ul { margin-top: 1.2mm; display: grid; gap: .6mm; }
+.job ul { margin-top: 1mm; display: grid; gap: .4mm; }
 .job li { position: relative; padding-left: 3.6mm; color: var(--fg-2); }
 .job li::before { content: ""; position: absolute; left: 0; top: .62em; width: 1.4mm; height: 1.4mm; border-radius: .4mm; background: var(--accent); }
 .job li b { color: var(--fg); font-weight: 600; }
 .sub-role { margin-top: 2mm; }
 
-.projects { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm 5mm; }
+.projects { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 5mm; }
 .proj b { font-weight: 600; display: inline-flex; align-items: center; gap: 1mm; }
 .proj b .icon { width: 3mm; height: 3mm; color: var(--muted); }
 .proj p { color: var(--fg-2); font-size: 8.4pt; line-height: 1.4; }
+.proj li { position: relative; padding-left: 3.6mm; color: var(--fg-2); font-size: 8.4pt; line-height: 1.4; }
+.proj li::before { content: ""; position: absolute; left: 0; top: .55em; width: 1.2mm; height: 1.2mm; border-radius: .4mm; background: var(--accent); }
+.proj li a { color: var(--fg); font-weight: 500; }
+.proj li a:hover { color: var(--accent); }
 .proj span { font: 7.4pt/1.4 var(--font-mono); color: var(--muted); }
 
 /* Small screens: stack */

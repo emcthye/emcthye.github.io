@@ -139,7 +139,6 @@
           </div>
           <ul>
             <li>End-to-end lending platform: Figma UI/UX, Flutter apps, .NET Core / C# / MySQL backend, e-signatures and App Store / Play Store financial compliance.</li>
-            <li>Real-time NASDAQ market data dashboard (NestJS, WebSocket) with OHLCV charts and a 40-level order book.</li>
           </ul>
         </article>
 
@@ -183,6 +182,14 @@
             <p>A GPU kernel for Qwen4-35B-A3B, checked against an FP32 reference, profiled and timed. One MoE call runs 1.62× faster than stock FlashInfer. In vLLM, median time to first token falls 9.2% and output tokens per second rise 5.9%.</p>
             <span>Dec 2026 · CuTe DSL · vLLM · FlashInfer · <a href="https://github.com/emcthye/moe-prefill-sm120">github.com/emcthye/moe-prefill-sm120</a></span>
           </div>
+          <div class="proj proj--wide">
+            <b>Top-k, MoE and Attention Kernels for RTX PRO 6000 Blackwell Server Edition</b>
+            <ul>
+              <li><a href="https://emcthye.github.io/writing/nemochonk-topk-moe-kernels/">NemoChonk-Nano</a>: top-k 3.55× faster than FlashInfer's fastest kernel at 250,624 tokens.</li>
+              <li><a href="https://emcthye.github.io/writing/sparse-attention-prefill-kernel/">Qwen4-35B-A3B</a>: sparse attention prefill 3.55× faster on average than vLLM's default.</li>
+              <li><a href="https://emcthye.github.io/writing/muse-glimmer-attention-kernels/">Muse Glimmer 1.5</a>: decode 1.66× and prefill 2.42× faster than the fastest stock kernel.</li>
+            </ul>
+          </div>
           <div class="proj">
             <a href="https://vgallant.ai"><b>VGAIN Private Compute <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
             <p>OpenAI-compatible confidential inference inside Intel TDX + NVIDIA CC GPUs, on a capacity subscription.</p>
@@ -197,11 +204,6 @@
             <a href="https://github.com/emcthye/Proof-of-Stake-in-Rust"><b>Proof of Stake in Rust <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
             <p>Minimal blockchain written from scratch.</p>
             <span>Mar–Jun 2022 · Rust · Tokio · libp2p</span>
-          </div>
-          <div class="proj">
-            <a href="https://github.com/emcthye/VerticalCalendar"><b>VerticalCalendar <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
-            <p>Infinite-scroll calendar for Android.</p>
-            <span>Nov 2019 · Java · 90+ stars</span>
           </div>
         </div>
       </section>
