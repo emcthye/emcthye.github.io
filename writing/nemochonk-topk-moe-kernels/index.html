@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A 3.55× Faster Sparse-Attention Top-k, And Two MoE Kernels, On RTX PRO 6000 Blackwell Server Edition · Jason Thye</title>
+  <meta name="description" content="Three kernels for NemoChonk-Nano-95B-A7B on the RTX PRO 6000 Blackwell Server Edition: a sparse-attention top-k 3.55× faster than FlashInfer&#x27;s fastest kernel at 250,624 tokens, and two MoE kernels, step by step, with the failed attempts and the code to reproduce it.">
+  <meta name="author" content="Jason Thye">
+  <link rel="canonical" href="https://emcthye.github.io/writing/nemochonk-topk-moe-kernels/">
+
+  <meta property="og:type" content="article">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta property="og:title" content="A 3.55× Faster Sparse-Attention Top-k, And Two MoE Kernels, On RTX PRO 6000 Blackwell Server Edition">
+  <meta property="og:description" content="Three kernels for NemoChonk-Nano-95B-A7B on the RTX PRO 6000 Blackwell Server Edition: a sparse-attention top-k 3.55× faster than FlashInfer&#x27;s fastest kernel at 250,624 tokens, and two MoE kernels, step by step, with the failed attempts and the code to reproduce it.">
+  <meta property="og:url" content="https://emcthye.github.io/writing/nemochonk-topk-moe-kernels/">
+  <meta property="og:image" content="https://emcthye.github.io/writing/nemochonk-topk-moe-kernels/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bar chart of time per top-k call with 250,624 earlier tokens: vLLM default 16,264 µs, FlashInfer sm120 8,899 µs, FlashInfer b12x 6,243 µs, this kernel 1,758 µs">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16x16.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="../../site.css" rel="stylesheet">
+  <link href="../../article.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav is-scrolled">
+    <div class="container nav__inner">
+      <a class="brand" href="../../" aria-label="Jason Thye, home">
+        <span class="brand__mark" aria-hidden="true">JT</span><span>Jason Thye</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a class="hide-sm" href="../../#writing">Writing</a>
+        <a class="hide-sm" href="../../#projects">Projects</a>
+        <a class="btn btn--sm" href="../../resume.html">Résumé</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <header class="article-head">
+      <div class="container">
+        <span class="eyebrow">Worklog · GPU kernels</span>
+        <h1>A 3.55× Faster Sparse-Attention Top-k, And Two MoE Kernels, On RTX PRO 6000 Blackwell Server Edition: A Worklog</h1>
+        <p class="article-head__by"><a href="../../">Jason Thye</a> · <time datetime="2026-12-29">29 December 2026</time> · File paths in this post refer to the code repo</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="https://github.com/emcthye/nemochonk-kernels-sm120" target="_blank" rel="noopener">Code and results</a>
+          <a class="btn" href="https://github.com/emcthye/nemochonk-kernels-sm120/releases/tag/v1.0" target="_blank" rel="noopener">Inputs and profiler reports</a>
+        </div>
+      </div>
+    </header>
+    <div class="container article">
+      <details class="toc" open>
+        <summary>Contents</summary>
+        <ol>
+<li><a href="#1-tldr">1. TL;DR</a></li>
+<li><a href="#2-the-problem">2. The Problem</a></li>
+<li><a href="#3-the-hardware">3. The Hardware</a></li>
+<li><a href="#4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</a></li>
+<li><a href="#5-the-worklog">5. The Worklog</a></li>
+<li><a href="#6-correctness">6. Correctness</a></li>
+<li><a href="#7-methodology">7. Methodology</a></li>
+<li><a href="#8-end-to-end-impact">8. End-To-End Impact</a></li>
+<li><a href="#9-limits-and-lessons">9. Limits And Lessons</a></li>
+<li><a href="#10-reproduce">10. Reproduce</a></li>
+        </ol>
+      </details>
+      <article class="prose">
+<h2 id="1-tldr">1. TL;DR</h2>
+<p>This is a worklog of three GPU kernels for serving NemoChonk-Nano-95B-A7B on one RTX PRO 6000 Blackwell Server Edition. The first one, T10, does the top-k of the model's sparse attention: for each new token, it finds the 2,048 earlier tokens worth attending to. The other two, M14 and DM4, run the mixture-of-experts (MoE) layer, M14 while the server reads prompts (prefill) and DM4 while it writes answers (decode).</p>
+<figure><a href="fig1-server.svg"><img src="fig1-server.svg" alt="Total time and time to first token with 24 users, for vLLM's defaults, vLLM with Humming, and vLLM with all three kernels" width="1200" height="675" loading="lazy"></a><figcaption>Figure 1: one vLLM server on one card, with 24 users who each send a 240,000-token prompt and receive 4,096 tokens. Bars: vLLM's defaults, vLLM with its Humming MoE backend, and vLLM with all three kernels. Each is the median of three runs. Data: <code>results/server/</code> in the repo.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>24 users, 240,000-token prompts</th>
+<th class="num">vLLM default</th>
+<th class="num">vLLM with Humming</th>
+<th class="num"><strong>All three kernels</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time until all 24 are done, s</td>
+<td class="num">785.87</td>
+<td class="num">565.13</td>
+<td class="num"><strong>440.22</strong></td>
+</tr>
+<tr>
+<td>Median time to first token, s</td>
+<td class="num">361.57</td>
+<td class="num">247.51</td>
+<td class="num"><strong>185.52</strong></td>
+</tr>
+<tr>
+<td>Tokens per second per user, once all 24 are decoding</td>
+<td class="num">40.34</td>
+<td class="num">41.09</td>
+<td class="num"><strong>44.55</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The whole job takes 440 s instead of 565 s.</strong> That is 22.1% less time than vLLM's fastest setup for this model, which uses the Humming MoE backend, and 44.0% less than vLLM's defaults.</li>
+<li><strong>The top-k kernel is 3.55× faster than the fastest existing kernel measured here</strong> on a call with 250,624 earlier tokens (layer 3: 6,243.3 → 1,758.2 µs). That kernel is FlashInfer's experimental b12x indexer. Over the six recorded calls, the gain runs from 1.23× at 2,816 earlier tokens to 3.55× at 250,624. Against <code>sm120</code>, FlashInfer's other kernel for this job, it runs from 1.79× to 5.35×. At 250,624 tokens the middle 80% of the repeated timings of each kernel lie within 1% of its median, so the gain is far larger than the noise.</li>
+<li><strong>The prefill MoE kernel is 1.13× faster than Humming</strong>, as a mean over six recorded calls (2,033 → 1,799 µs).</li>
+<li><strong>The decode MoE kernel is 1.28× faster than Humming</strong>, as a mean over nine recorded calls (309 → 241 µs). It loses on one of the nine, by 220 to 214 µs. For both MoE kernels and both of vLLM's backends, the middle 80% of the timings of each call lie within 3% of its median.</li>
+<li><strong>The top-k kernel has a slow case.</strong> When thousands of tokens tie at the cut, it falls back to a slow exact path. On the random inputs of FlashInfer's own example, that makes it 6.38× slower than b12x and 2.64× slower than <code>sm120</code> at 250,624 tokens. Section 4 has the numbers, and section 9 says how a later version of the kernel avoids this.</li>
+<li><strong>The results are still correct.</strong> The top-k matches a full FP32 selection on all 106,240 rows checked in the largest server test, apart from ties at the cut. The MoE error stays below that of vLLM's own backends.</li>
+</ul>
+<h2 id="2-the-problem">2. The Problem</h2>
+<h3 id="the-model-and-the-calls">The Model And The Calls</h3>
+<p><strong>The model is <a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview" target="_blank" rel="noopener"><code>mistralai/NemoChonk-Nano-95B-A7B-Preview</code></a>.</strong> Its weights are stored in MXFP4, a 4-bit format in which every 32 values share one scale. The checkpoint takes 59 GB, so it fits on one 96 GB card with room for the cache of past tokens.</p>
+<p><strong>Eight layers use a sparse indexer.</strong> Normal attention looks at every earlier token. At 240,000 tokens that is expensive, so a small scoring step first picks 2,048 earlier tokens, and attention only looks at those.</p>
+<p>In the terms of <a href="https://github.com/vllm-project/vllm/pull/60618" target="_blank" rel="noopener">vLLM PR 60618</a>, which added a combined scoring and top-k kernel to vLLM, the call looks like this:</p>
+<ul>
+<li><strong>Rows (new tokens) per call:</strong> 2,816.</li>
+<li><strong>Keys (earlier tokens) per call:</strong> up to 262,144, the server's context limit.</li>
+<li><strong>Score heads:</strong> 4, each with 128 dimensions in FP8. That PR's kernel is built for 32 heads, and for another GPU family (SM100, where this card is sm_120).</li>
+<li><strong>Top-k:</strong> 2,048.</li>
+</ul>
+<p>Each key's score is a weighted sum over the heads: <code>score = Σ w[h] · relu(scale · q[h] · k)</code>.</p>
+<p><strong>28 layers have an MoE.</strong> <a href="https://github.com/vllm-project/vllm/pull/75326" target="_blank" rel="noopener">vLLM PR 75326</a>, which added this model to vLLM, describes it as a latent MoE with MXFP4 experts. Each layer has 512 experts, and every token goes to 10 of them. An expert multiplies the token by one matrix (768 → 4,096), applies the activation <code>relu(16·tanh(h/16))²</code>, and multiplies by a second matrix (4,096 → 768). The ten results are then added up, weighted by the router.</p>
+<p><strong>The same MoE layer is two different problems.</strong></p>
+<ul>
+<li><strong>In prefill,</strong> one call carries 2,816 tokens, so 28,160 pairs of token and expert. Almost every expert is busy, and the work looks like large matrix products.</li>
+<li><strong>In decode,</strong> one call carries 24 tokens, one per user. Between 86 and 164 of the 512 experts are used, each by only a few tokens. Nearly all the time goes to reading weights from memory.</li>
+</ul>
+<h3 id="the-workload">The Workload</h3>
+<p><strong>The server handles 24 users with very long prompts.</strong> Each sends 240,000 tokens and receives 4,096. vLLM reads the prompts in chunks, and a chunk holds 2,816 prompt tokens in almost every call.</p>
+<p><strong>That makes the top-k expensive.</strong> The number of keys grows as the prompt is read, and vLLM's time grows with it: from 105.5 µs at 2,816 keys to 16,264.2 µs at 250,624 (layer 3).</p>
+<p><strong>All kernel timings use inputs recorded from the running model.</strong> There are five recorded top-k calls, plus one slow call saved later from a server run. For the MoE there are six prefill calls and nine decode calls, from layers 3, 20 and 37.</p>
+<h2 id="3-the-hardware">3. The Hardware</h2>
+<p><strong>The card is the 600 W, passively cooled Server Edition.</strong> It has 188 SMs (the GPU's processor cores), 128 MiB of L2 cache and 96 GB of GDDR7 memory. The SM count and the cache size are what the CUDA driver reports. The cache's own speed was not measured, and no limit in this post depends on it. Other editions with the same name have different power limits and clocks, so absolute times on them will differ.</p>
+<p><strong>These ceilings were measured on the card,</strong> with the SM clock locked at 2,250 MHz:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Ceiling</th>
+<th>Measured</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory read</td>
+<td>1,534.5 GB/s</td>
+<td><code>microbench/</code>: all SMs stream through a large buffer</td>
+</tr>
+<tr>
+<td>Memory write</td>
+<td>1,534.7 GB/s</td>
+<td>the same, writing</td>
+</tr>
+<tr>
+<td>FP8 tensor cores</td>
+<td>863.8 TFLOP/s</td>
+<td><code>microbench/</code>: matrix instructions on all SMs, no memory traffic</td>
+</tr>
+<tr>
+<td>BF16 tensor cores</td>
+<td>431.8 TFLOP/s</td>
+<td>the same, in BF16</td>
+</tr>
+</tbody>
+</table></div>
+<p>The benches use 1,537 GB/s, 863 and 432 TFLOP/s, which come from an earlier run. The two sets differ by at most 0.2%.</p>
+<p><strong>Skipping weights costs some memory speed.</strong> The decode kernel reads only the matrix rows it needs. A separate microbenchmark reads a random share of rows, and the memory then delivers 88.8% of its streaming rate at 50% of the rows and 74.4% at 15%. Skipping still pays, because fewer bytes move in total.</p>
+<figure><a href="fig3-roofline.svg"><img src="fig3-roofline.svg" alt="Roofline of the three kernels and their baselines against the card's memory and tensor-core limits" width="1200" height="675" loading="lazy"></a><figcaption>Figure 2: useful work per second for each call, against the card's limits. The slanted line is the memory limit and the flat lines are the tensor-core limits. Data: <code>results/topk/</code>, <code>results/moe/</code>.</figcaption></figure>
+<p><strong>The figure shows three different situations:</strong></p>
+<ul>
+<li><strong>Top-k (right)</strong> is limited by math. The inputs are small and every key is multiplied with every row. T10 reaches 411 TFLOP/s of useful work at 250,624 keys, FlashInfer's b12x 116, its <code>sm120</code> kernel 81 and vLLM 44, under a ceiling of 863.</li>
+<li><strong>Prefill MoE (middle)</strong> sits near the corner where memory and math cost about the same.</li>
+<li><strong>Decode MoE (left)</strong> is limited by memory.</li>
+</ul>
+<h2 id="4-baseline-and-speed-of-light">4. Baseline And Speed-Of-Light</h2>
+<h3 id="the-kernels-to-beat">The Kernels To Beat</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Baseline</th>
+<th>How it was run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top-k</td>
+<td><strong>vLLM default</strong></td>
+<td>DeepGEMM computes all scores, then vLLM's own top-k selects. vLLM's 512 MB limit on the score buffer is kept</td>
+</tr>
+<tr>
+<td>Top-k</td>
+<td><strong>FlashInfer 0.7.8</strong>, <code>dsa_indexer_det_topk(backend="sm120")</code></td>
+<td>Scores and selects in one kernel. It is told the longest key count, and asked for positions only, not scores</td>
+</tr>
+<tr>
+<td>Top-k</td>
+<td><strong>FlashInfer 0.7.8</strong>, the experimental <code>b12x</code> indexer</td>
+<td>Scores and selects in one kernel, in its prefill mode. Its tile width is tunable: the default and 131,072 keys were both timed, and the faster one counts for each call</td>
+</tr>
+<tr>
+<td>MoE</td>
+<td><strong>vLLM default</strong>, which is Marlin for this model and card</td>
+<td>As shipped</td>
+</tr>
+<tr>
+<td>MoE</td>
+<td><strong>vLLM with Humming</strong></td>
+<td>As shipped, chosen with vLLM's backend setting</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>All three top-k baselines do extra work on this model,</strong> because it has only 4 score heads:</p>
+<ul>
+<li><strong>vLLM's path</strong> runs with 32 heads, and FlashInfer's <strong><code>sm120</code></strong> kernel accepts 32 or 64. The other 28 heads are filled with zeros before timing starts, but multiplying the zeros is part of the measured time.</li>
+<li><strong><code>b12x</code></strong> accepts 4 heads, but it computes in groups of 16, so 12 of every 16 products are empty.</li>
+</ul>
+<p><strong><code>b12x</code> returns a slightly different result.</strong> Its positions are not in order, and among keys that tie at the cut it makes its own choice. Sorting its output would add time, which is not counted.</p>
+<p><strong>FlashInfer has no MoE baseline here.</strong> Its MoE kernels for this GPU family don't support the model's activation function.</p>
+<p><strong>vLLM's MoE backends were timed inside the server.</strong> They repack the weights at load time and only exist there. M14 and DM4 were timed in a standalone bench, on the same recorded inputs and with the same timing method.</p>
+<h3 id="prior-work">Prior Work</h3>
+<p><strong>Choosing the cut from a sample is not a new idea.</strong> T10 estimates the score of the 2,048th best key from a sample, then keeps only keys above that estimate. Three earlier works do this:</p>
+<ul>
+<li><strong><a href="https://arxiv.org/abs/2607.11976" target="_blank" rel="noopener">LiteTopK</a></strong> published the method.</li>
+<li><strong><a href="https://github.com/vllm-project/vllm/pull/60618" target="_blank" rel="noopener">vLLM PR 60618</a></strong> uses it in a kernel for the SM100 family with 32 heads.</li>
+<li><strong><a href="https://github.com/flashinfer-ai/flashinfer/pull/7085" target="_blank" rel="noopener">FlashInfer PR 7085</a></strong> uses a sampled cut with an exact rescan on sm_120. This is the <code>sm120</code> baseline above.</li>
+</ul>
+<p><strong>What T10 adds is narrower:</strong> computing only the model's 4 heads on sm_120, where <code>b12x</code> accepts 4 heads but computes 16, and the measured result on this model.</p>
+<h3 id="top-k-results">Top-k Results</h3>
+<figure><a href="fig2-topk.svg"><img src="fig2-topk.svg" alt="Time per top-k call on six recorded calls for FlashInfer 0.7.8's two kernels, vLLM's default and T10, with the floor marked" width="1200" height="675" loading="lazy"></a><figcaption>Figure 3: time per top-k call on the six recorded calls. Dashes mark the floor explained below. Data: <code>results/topk/bench-recorded.jsonl</code> and <code>bench-worst.jsonl</code>.</figcaption></figure>
+<p>Times are µs per call, the median of 40 replays:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th class="num">Earlier tokens</th>
+<th class="num">vLLM default</th>
+<th class="num">FlashInfer <code>sm120</code></th>
+<th class="num">FlashInfer <code>b12x</code></th>
+<th class="num"><strong>T10</strong></th>
+<th class="num">vs <code>b12x</code></th>
+<th class="num">vs <code>sm120</code></th>
+<th class="num">vs vLLM default</th>
+<th class="num">T10, share of floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td class="num">2,816</td>
+<td class="num">105.5</td>
+<td class="num">95.2</td>
+<td class="num">68.6</td>
+<td class="num"><strong>53.2</strong></td>
+<td class="num">1.29×</td>
+<td class="num">1.79×</td>
+<td class="num">1.98×</td>
+<td class="num">30%</td>
+</tr>
+<tr>
+<td>22</td>
+<td class="num">2,816</td>
+<td class="num">153.6</td>
+<td class="num">119.8</td>
+<td class="num">70.7</td>
+<td class="num"><strong>57.3</strong></td>
+<td class="num">1.23×</td>
+<td class="num">2.09×</td>
+<td class="num">2.68×</td>
+<td class="num">28%</td>
+</tr>
+<tr>
+<td>36</td>
+<td class="num">129,536</td>
+<td class="num">8,124.4</td>
+<td class="num">4,908.0</td>
+<td class="num">3,146.8</td>
+<td class="num"><strong>1,092.6</strong></td>
+<td class="num">2.87×</td>
+<td class="num">4.49×</td>
+<td class="num">7.44×</td>
+<td class="num">39%</td>
+</tr>
+<tr>
+<td>3</td>
+<td class="num">250,624</td>
+<td class="num">16,264.2</td>
+<td class="num">8,898.5</td>
+<td class="num">6,243.3</td>
+<td class="num"><strong>1,758.2</strong></td>
+<td class="num"><strong>3.55×</strong></td>
+<td class="num">5.06×</td>
+<td class="num">9.25×</td>
+<td class="num">47%</td>
+</tr>
+<tr>
+<td>22</td>
+<td class="num">250,624</td>
+<td class="num">16,212.0</td>
+<td class="num">9,120.8</td>
+<td class="num">6,216.7</td>
+<td class="num"><strong>1,847.3</strong></td>
+<td class="num">3.36×</td>
+<td class="num">4.94×</td>
+<td class="num">8.78×</td>
+<td class="num">45%</td>
+</tr>
+<tr>
+<td>Saved slow call</td>
+<td class="num">211,200</td>
+<td class="num">12,485.6</td>
+<td class="num">8,146.9</td>
+<td class="num">5,237.8</td>
+<td class="num"><strong>1,521.7</strong></td>
+<td class="num">3.45×</td>
+<td class="num">5.35×</td>
+<td class="num">8.21×</td>
+<td class="num">46%</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>b12x</code> was timed in a separate session, together with T10 and <code>sm120</code>. Both came within 0.3% of the times in the table, and the ratios against <code>b12x</code> use T10's time from that session (<code>results/topk/bench-b12x-*.jsonl</code>).</p>
+<p><strong>T10 is slower than both FlashInfer kernels on one kind of input.</strong> FlashInfer ships an example with random inputs. In it, 166 of the 2,816 rows have no positive head weight. No key can then score above zero, thousands of keys tie at the cut, and T10 sends the row to its slow path:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>FlashInfer's example inputs</th>
+<th class="num">Earlier tokens</th>
+<th class="num"><code>sm120</code>, µs</th>
+<th class="num"><code>b12x</code>, µs</th>
+<th class="num">T10, µs</th>
+<th>T10 vs <code>sm120</code></th>
+<th>T10 vs <code>b12x</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>As shipped</td>
+<td class="num">129,536</td>
+<td class="num">6,976.5</td>
+<td class="num">3,397.6</td>
+<td class="num">22,258.7</td>
+<td>3.19× slower</td>
+<td>6.55× slower</td>
+</tr>
+<tr>
+<td>As shipped</td>
+<td class="num">250,624</td>
+<td class="num">16,247.8</td>
+<td class="num">6,719.5</td>
+<td class="num">42,853.4</td>
+<td>2.64× slower</td>
+<td>6.38× slower</td>
+</tr>
+<tr>
+<td>Head weights made non-negative</td>
+<td class="num">129,536</td>
+<td class="num">5,108.7</td>
+<td class="num">3,233.8</td>
+<td class="num">1,217.5</td>
+<td>4.20× faster</td>
+<td>2.65× faster</td>
+</tr>
+<tr>
+<td>Head weights made non-negative</td>
+<td class="num">250,624</td>
+<td class="num">9,194.5</td>
+<td class="num">6,373.4</td>
+<td class="num">2,128.9</td>
+<td>4.32× faster</td>
+<td>2.99× faster</td>
+</tr>
+</tbody>
+</table></div>
+<p>None of the 25,344 rows recorded from the model is of this kind.</p>
+<h3 id="moe-results">MoE Results</h3>
+<p>Mean µs per call over the recorded calls:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th class="num">Calls</th>
+<th class="num">vLLM default (Marlin)</th>
+<th class="num">vLLM with Humming</th>
+<th><strong>These kernels</strong></th>
+<th class="num">vs Humming</th>
+<th class="num">vs default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prefill, 2,816 tokens</td>
+<td class="num">6</td>
+<td class="num">5,878</td>
+<td class="num">2,033</td>
+<td><strong>1,799</strong> (M14)</td>
+<td class="num">1.13×</td>
+<td class="num">3.27×</td>
+</tr>
+<tr>
+<td>Decode, 24 tokens</td>
+<td class="num">9</td>
+<td class="num">328</td>
+<td class="num">309</td>
+<td><strong>241</strong> (DM4)</td>
+<td class="num">1.28×</td>
+<td class="num">1.36×</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>M14 beats Humming on all six prefill calls,</strong> by 1.10× to 1.17×. <strong>DM4 beats it on eight of nine decode calls,</strong> by up to 1.49×. The exception is layer 20, step 20, where DM4 takes 220 µs and Humming 214.</p>
+<h3 id="the-fastest-possible-time">The Fastest Possible Time</h3>
+<p><strong>The floor is the time a perfect kernel would need.</strong> It is whichever is longer: moving the bytes the call must move at the measured memory speed, or doing its math at the measured tensor-core speed. No kernel reaches it exactly, but it shows how much room is left.</p>
+<ul>
+<li><strong>Top-k:</strong> the floor is 16.2 µs at 2,816 keys and 832.7 µs at 250,624. T10 reaches 28% to 47% of it.</li>
+<li><strong>Prefill MoE:</strong> the floor averages 1,008 µs, and M14 reaches 56% of it.</li>
+<li><strong>Decode MoE:</strong> the floor depends on whether zeros may be skipped. The activation turns many hidden units into exact zeros, and their weights in the second matrix don't matter. Reading every weight of the experts used takes about 278 µs. Reading only what matters takes about 184 µs, and DM4 reaches 76% of that. DM4's mean of 241 µs is below the first floor, which a kernel that reads everything can't achieve.</li>
+</ul>
+<h2 id="5-the-worklog">5. The Worklog</h2>
+<h3 id="how-to-read-the-steps">How To Read The Steps</h3>
+<p><strong>Each step changes one thing,</strong> and the bench then checked and timed it. A step that didn't help was dropped, so some numbers are missing from the tables: T7 to T9, M7 and M9.</p>
+<p><strong>All kept steps were timed again in one session.</strong> For the MoE steps, each kernel also ran alternately with the one before it. The "change" column comes from those pairs, and that is what makes gains of 1 or 2% visible. The top-k steps were not paired, so a top-k difference below about 1% can be noise.</p>
+<p><strong>A few terms come up often:</strong></p>
+<ul>
+<li>A <strong>thread block</strong> is a group of threads that share fast on-chip memory, called <strong>shared memory</strong>. Each SM has 100 KB of it for all its blocks.</li>
+<li><strong>Asynchronous loads</strong> (<code>cp.async</code>, and TMA for whole tiles) fetch data while the threads do something else.</li>
+<li>An <strong>atomic</strong> is a memory update that many threads can safely make to the same address. It is slow when it goes to global memory.</li>
+<li>A <strong>histogram</strong> here counts how many scores fall into each range of values. It shows roughly where the 2,048th best score lies without sorting anything.</li>
+</ul>
+<h3 id="top-k-t0-to-t10">Top-k: T0 To T10</h3>
+<figure><a href="fig4-topk-steps.svg"><img src="fig4-topk-steps.svg" alt="Time of each kept top-k step at layer 3 with 250,624 earlier tokens" width="1200" height="675" loading="lazy"></a><figcaption>Figure 4: the top-k kernel step by step, at layer 3 with 250,624 earlier tokens. Data: <code>results/steps/steps-topk.jsonl</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What changed</th>
+<th class="num">2,816 keys (layer 3), µs</th>
+<th class="num">129,536 keys (layer 36), µs</th>
+<th class="num">250,624 keys (layer 3), µs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T0</td>
+<td>Plain version</td>
+<td class="num">45.1</td>
+<td class="num">6,678.5</td>
+<td class="num">13,493.2</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>Keep candidates on the chip</td>
+<td class="num">56.4</td>
+<td class="num">3,786.8</td>
+<td class="num">7,519.2</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>Compute the scores twice, store none</td>
+<td class="num">91.1</td>
+<td class="num">2,451.5</td>
+<td class="num">4,852.7</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>Load the next keys during the math</td>
+<td class="num">91.1</td>
+<td class="num">2,090.0</td>
+<td class="num">4,335.6</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>Better-placed histogram window</td>
+<td class="num">91.1</td>
+<td class="num">2,085.9</td>
+<td class="num">4,112.4</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>No branches per key</td>
+<td class="num">91.1</td>
+<td class="num">2,012.2</td>
+<td class="num">4,073.5</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>Take the cut from a sample</td>
+<td class="num">53.2</td>
+<td class="num">1,092.6</td>
+<td class="num">1,756.2</td>
+</tr>
+<tr>
+<td><strong>T10</strong></td>
+<td>Sample at random positions</td>
+<td class="num">53.2</td>
+<td class="num">1,094.7</td>
+<td class="num">1,760.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>T10 reads 1,760.3 µs here and 1,758.2 in section 4, because the two tables come from separate sessions.</p>
+<p><strong>T0: write all scores, then select.</strong> This follows the same plan as vLLM's default. One kernel writes every score to GPU memory, and a second one finds the best 2,048 per row with a radix select, which narrows the cut down 8 bits at a time. At 250,624 keys it computes 2.8 GB of scores. About 2.5 GB of them reach GPU memory, because the cache holds some back, and the selection then reads about 14.0 GB.</p>
+<p><strong>T1: keep the candidates on the chip.</strong></p>
+<ul>
+<li><strong>Problem:</strong> the selection read every score five times.</li>
+<li><strong>Change:</strong> the first read builds a histogram of the scores, which shows roughly where the cut lies. The second read collects the keys near or above it, at most 3,968, in shared memory. Everything after that happens on the chip.</li>
+<li><strong>Result:</strong> reads while selecting fell from about 14.0 to 5.6 GB, and the time at 250,624 keys from 13,493 to 7,519 µs.</li>
+</ul>
+<p><strong>T2: compute the scores twice and store none.</strong></p>
+<ul>
+<li><strong>Problem:</strong> the scores themselves were the traffic. The inputs of a call take tens of MB, and its scores take 2.8 GB.</li>
+<li><strong>Change:</strong> the first pass computes the scores and only counts them. The second pass computes them again and keeps the candidates.</li>
+<li><strong>Result:</strong> all reads together fell to about 0.22 GB, and the time from 7,519 to 4,853 µs. At 2,816 keys the step costs time (56.4 → 91.1 µs), because there the scores were small enough to store cheaply.</li>
+</ul>
+<p><strong>T3, T4 and T5: make each pass cheaper.</strong></p>
+<ul>
+<li><strong>T3</strong> keeps the queries in registers and loads the next keys while it multiplies the current ones (4,853 → 4,336 µs).</li>
+<li><strong>T4</strong> places the on-chip histogram window around an estimate of the median score, so fewer counts go to global memory as atomics (4,336 → 4,112 µs). At 129,536 keys it changes nothing measurable: 2,090.0 and 2,085.9 µs are within the noise.</li>
+<li><strong>T5</strong> removes the branches from the code that sorts each key into a bin. The gain at 250,624 keys is small (4,112 → 4,074 µs), and the ranges from the 10th to the 90th percentile just separate. At 129,536 keys it is clearer (2,086 → 2,012 µs).</li>
+</ul>
+<p><strong>T6: take the cut from a sample.</strong> At 250,624 keys this step gives the largest speed-up of all, 2.32×.</p>
+<ul>
+<li><strong>Problem:</strong> a whole scoring pass was spent only on finding the cut.</li>
+<li><strong>Change:</strong> the kernel scores every 16th key, estimates a cut slightly below the real one, and then scores all keys once. If the resulting list holds between 2,048 and 3,968 keys, the exact answer is inside it. If not, that row goes to a slow path that recomputes it exactly. The sample therefore affects speed but never the result.</li>
+<li><strong>Result:</strong> 4,074 → 1,756 µs at 250,624 keys. At 2,816 keys no sample is needed, because all keys fit in the list, and the time falls to 53.2 µs.</li>
+</ul>
+<p><strong>T10: sample at random positions.</strong> T6 looked finished in the bench and then turned out to be slow on some real prompts.</p>
+<ul>
+<li><strong>Problem:</strong> text that repeats can line up with a sample taken at every 16th position. On one call saved from a server run, 2,110 of 2,816 rows missed the list limits, and the call took 41,334.8 µs. In that call, a median of 60 of a row's 2,048 best keys sat on multiples of 16, where 128 would be expected.</li>
+<li><strong>Change:</strong> the kernel now takes one pseudo-random key from each block of 16, so no pattern in the text can line up with it. The estimate also uses a safer rank in the sample, 180 instead of 167.</li>
+<li><strong>Result:</strong> the same call takes 1,521.7 µs, and the bench times are unchanged.</li>
+</ul>
+<p>The effect on 24 real prompts of about 240,000 tokens, leaving out each prompt's first chunk, where every key is kept:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th></th>
+<th class="num">T6</th>
+<th class="num">T10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rows sent to the slow path, of 45.5 million</td>
+<td class="num">179,395</td>
+<td class="num">5,600</td>
+</tr>
+<tr>
+<td>Calls with at least one such row, of 16,320</td>
+<td class="num">1,116</td>
+<td class="num">78</td>
+</tr>
+<tr>
+<td>Slowest call, ms</td>
+<td class="num">42.0</td>
+<td class="num">24.4</td>
+</tr>
+<tr>
+<td>Top-k time in total, s</td>
+<td class="num">40.9</td>
+<td class="num">21.1</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Dropped:</em> T7 used larger scoring tiles, T8 moved the multiply and the list writes out of step with each other, and T9 wrote to the list only for tiles with a hit. All three were correct, and none was faster over the recorded calls.</p>
+<p><strong>T0 is still the fastest at 2,816 keys</strong> (45.1 against 53.2 µs). Calls that small occur only at the start of a prompt.</p>
+<h3 id="prefill-moe-m0-to-m14">Prefill MoE: M0 To M14</h3>
+<figure><a href="fig5-moe-steps.svg"><img src="fig5-moe-steps.svg" alt="Time of each kept MoE step for prefill and decode, with vLLM's Humming backend marked" width="1200" height="675" loading="lazy"></a><figcaption>Figure 5: the MoE kernels step by step, as means over the recorded calls. Data: <code>results/steps/</code>.</figcaption></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What changed</th>
+<th class="num">Mean µs</th>
+<th class="num">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>Plain version</td>
+<td class="num">8,334.6</td>
+<td class="num"></td>
+</tr>
+<tr>
+<td>M1</td>
+<td>Asynchronous loads in both products</td>
+<td class="num">3,761.4</td>
+<td class="num">−54.9%</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Cheaper weight decoding</td>
+<td class="num">2,993.8</td>
+<td class="num">−20.4%</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Matrix loads with <code>ldmatrix</code></td>
+<td class="num">2,717.7</td>
+<td class="num">−9.2%</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Decode weights during the math</td>
+<td class="num">2,466.1</td>
+<td class="num">−9.3%</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>TMA loads for the packed weights</td>
+<td class="num">2,213.0</td>
+<td class="num">−10.3%</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>Skip empty 16-row slices</td>
+<td class="num">2,120.3</td>
+<td class="num">−4.2%</td>
+</tr>
+<tr>
+<td>M8</td>
+<td>Hardware converter for the weights</td>
+<td class="num">2,057.8</td>
+<td class="num">−3.0%</td>
+</tr>
+<tr>
+<td>M10</td>
+<td>Make M6's skip real</td>
+<td class="num">1,878.3</td>
+<td class="num">−8.7%</td>
+</tr>
+<tr>
+<td>M11</td>
+<td>Longer-lived thread blocks</td>
+<td class="num">1,846.1</td>
+<td class="num">−1.7%</td>
+</tr>
+<tr>
+<td>M12</td>
+<td>Separate loading and multiplying threads</td>
+<td class="num">1,833.1</td>
+<td class="num">−0.6%</td>
+</tr>
+<tr>
+<td>M13</td>
+<td>Share one copy of the weights with decode</td>
+<td class="num">1,830.9</td>
+<td class="num"></td>
+</tr>
+<tr>
+<td><strong>M14</strong></td>
+<td>Skip weights that only meet zeros</td>
+<td class="num">1,799.8</td>
+<td class="num">−1.7%</td>
+</tr>
+</tbody>
+</table></div>
+<p>M13 has no paired value, because it reads the second matrix in a different order from M12 and the two can't run on the same input.</p>
+<p><strong>M0 sets the plan that all later steps keep.</strong> It groups the pairs of token and expert by expert, multiplies by the first matrix, applies the activation, multiplies by the second matrix, and adds up each token's ten results. The 4-bit weights are turned into BF16 on the fly, and that conversion is exact.</p>
+<p><strong>M1 to M5 keep the tensor cores fed.</strong></p>
+<ul>
+<li><strong>M1</strong> loads the next tile while the current one is multiplied. This more than halved the time.</li>
+<li><strong>M2</strong> decodes the weights with bit arithmetic instead of a lookup table: 26 instructions per 8 values instead of 46.75, with the same results bit for bit.</li>
+<li><strong>M3</strong> loads matrix fragments with the instruction made for it, <code>ldmatrix</code>.</li>
+<li><strong>M4</strong> decodes the next half tile while the current half is multiplied.</li>
+<li><strong>M5</strong> hands the packed weights to TMA, so one thread requests a whole tile.</li>
+</ul>
+<p><strong>M6 and M10 are the same idea, and it only worked the second time.</strong></p>
+<ul>
+<li><strong>Problem:</strong> experts rarely get a multiple of 64 rows, so the last tile of each expert is partly empty.</li>
+<li><strong>M6</strong> put a condition around the multiplications of the empty 16-row slices. It gained 4.2%.</li>
+<li><strong>What had happened:</strong> the compiler had turned the condition into masked instructions. The multiplications still ran, and only their results were thrown away. The hardware counters show 295.1 billion tensor-core operations per matrix product, for 177.2 billion of useful work.</li>
+<li><strong>M10</strong> compiles a separate loop for one, two, three and four live slices, so a skipped multiplication isn't in the code at all. The count fell to 200.6 billion, and the time by 8.7%.</li>
+</ul>
+<p><strong>M8 uses a hardware instruction</strong> that converts the 4-bit values directly, which brings the decoding down from 24 to 9 instructions per 8 values.</p>
+<p><strong>M11 and M12 are small gains</strong> in the first product. In M11 a thread block stays alive for four tiles instead of one. In M12 some threads only load while others only multiply.</p>
+<p><strong>M13 is about memory, not speed.</strong> Decode needs the second matrix ordered by hidden unit. M13 makes prefill read that same order, so the server keeps one copy of the weights instead of two.</p>
+<p><strong>M14 skips weights that only meet zeros.</strong> If a group of hidden units is zero for every row of a tile, its weights aren't loaded. The gain depends on the layer. On layer 37 the second product's reads fell from 958 to 488 MB and the call got about 100 µs faster, while on one layer 20 call the gain was about 10 µs.</p>
+<p><em>Dropped:</em> M7 loaded weights further ahead. M9 used the card's native FP8 × FP4 multiplication, which has twice the BF16 peak, but it needed two FP8 terms per activation to stay accurate. Both were correct and slower.</p>
+<h3 id="decode-moe-dm0-to-dm4">Decode MoE: DM0 To DM4</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What changed</th>
+<th class="num">Mean µs</th>
+<th class="num">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DM0</td>
+<td>Plain version that skips zero units</td>
+<td class="num">437.8</td>
+<td class="num"></td>
+</tr>
+<tr>
+<td>DM1</td>
+<td>Even split of the second phase</td>
+<td class="num">259.3</td>
+<td class="num">−37.0%</td>
+</tr>
+<tr>
+<td>DM2</td>
+<td>Load ahead in the first phase</td>
+<td class="num">242.2</td>
+<td class="num">−6.8%</td>
+</tr>
+<tr>
+<td>DM3</td>
+<td>Handle padded batches</td>
+<td class="num">243.7</td>
+<td class="num">+0.6%</td>
+</tr>
+<tr>
+<td><strong>DM4</strong></td>
+<td>Load ahead in the second phase</td>
+<td class="num">240.9</td>
+<td class="num">−1.1%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>DM0 already contains the main idea.</strong> The first phase multiplies by the first matrix and notes which hidden units are not zero. The second phase reads only those units' weights. In the recorded calls, 13% to 40% of the units are not zero.</p>
+<p><strong>DM1 fixed an uneven split.</strong></p>
+<ul>
+<li><strong>Problem:</strong> one thread block handled all rows of an expert, so a popular expert kept one block busy while the rest of the card waited.</li>
+<li><strong>Change:</strong> every row of an expert gets its own blocks, the largest pieces start first, and the units that are not zero are divided evenly within each block.</li>
+<li><strong>Result:</strong> on layer 20, step 60, the second phase fell from 546 to 91 µs in the profiler, while reading the same 74 MB. The time had gone to waiting, not to memory.</li>
+</ul>
+<p><strong>DM2 and DM4 load the next weights during the math,</strong> first in phase one and then in phase two.</p>
+<p><strong>DM3 was kept although it is 0.6% slower.</strong> vLLM can pad a batch with empty rows, and DM3 skips them correctly on the GPU. The recorded calls have none, so here it only costs time. The loss is small but real: its 95% interval runs from 0.49% to 0.60%.</p>
+<h3 id="what-the-steps-show">What The Steps Show</h3>
+<ul>
+<li><strong>In the top-k, the largest gains came from not doing work.</strong> T1 and T2 cut the memory traffic, and T6 dropped a whole scoring pass.</li>
+<li><strong>In the MoE kernels, they came from keeping the card busy.</strong> M1 loads data during the math, and DM1 splits the work evenly.</li>
+<li><strong>Two steps needed evidence from outside the timing table.</strong> The counters explained M6, and real prompts exposed T6.</li>
+</ul>
+<h2 id="6-correctness">6. Correctness</h2>
+<p><strong>The top-k is checked against an exact answer.</strong> A reference computes all scores in FP32 and selects the best 2,048. A row passes if it holds the same keys, or if it differs only in keys whose scores tie at the cut. "Tie" means within 2 millionths of the row's largest score, which is the project's own choice.</p>
+<p><strong>The MoE is checked against an FP32 reference with an error limit.</strong> The relative L2 error compares the size of the whole error with the size of the whole output. The limit of 0.8% is the project's own choice. vLLM's own backends reach up to 0.63% on the same kind of check, so the limit sits just above what vLLM already does.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T10, 42 test cases: odd sizes, ties, negative weights, few or no keys, the server's largest call</td>
+<td>42 of 42 pass</td>
+</tr>
+<tr>
+<td>T10 inside the server, 415 calls with up to 230,912 keys</td>
+<td>0 wrong rows of 106,240</td>
+</tr>
+<tr>
+<td>M14 inside the server, 196 calls</td>
+<td>Largest relative error 0.22%, limit 0.8%</td>
+</tr>
+<tr>
+<td>DM4 inside the server, 252 calls</td>
+<td>Largest relative error 0.053%, limit 0.8%</td>
+</tr>
+<tr>
+<td>vLLM's Humming and Marlin, 40 calls each</td>
+<td>Largest relative error 0.63%</td>
+</tr>
+<tr>
+<td>Writes outside the buffers, 4,760 calls of the three kernels</td>
+<td>None</td>
+</tr>
+<tr>
+<td>NVIDIA's Compute Sanitizer, 13 small calls of the three kernels under each of its four tools</td>
+<td>0 errors in 52 runs</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The checks can fail.</strong> The repo runs its correctness checks as ten tests, in five pairs. In each pair the real kernel must pass, and a deliberately wrong one must be rejected.</li>
+<li><strong>Buffer overruns are tested directly.</strong> Each buffer sits between two guard zones of 1 MiB that must stay unchanged. A test with a deliberate 4-byte overrun is caught.</li>
+<li><strong>Compute Sanitizer looks for bugs that a right answer can hide.</strong> Its four tools check for invalid memory accesses, wrong use of barriers, reads of memory that nothing has written, and threads that race on the same on-chip memory. The race check doesn't cover GPU memory. The calls are small, between 1 and 100 rows, because the tools slow a kernel down a lot.</li>
+<li><strong>Calls during server start-up are left out.</strong> In that phase vLLM's recurrent attention reads memory that nothing has written yet, with vLLM's own kernels too, so there is no defined right answer.</li>
+</ul>
+<h2 id="7-methodology">7. Methodology</h2>
+<h3 id="how-each-time-is-measured">How Each Time Is Measured</h3>
+<ul>
+<li><strong>Each call is recorded as a CUDA graph and replayed.</strong> The time covers one replay.</li>
+<li><strong>The L2 cache is flushed before every replay,</strong> so no kernel profits from data left over from the last one.</li>
+<li><strong>Top-k:</strong> all implementations take turns in one process. The tables show the median of 40 rounds. The range from the 10th to the 90th percentile spans less than 13% of the median everywhere, and for T10 at most 4.0% at the locked clock and 5.7% at the default clock.</li>
+<li><strong>MoE:</strong> vLLM's backends have 40 replays per call. The last steps of M14 and DM4 were timed against the step before them in 100 alternating rounds. The range from the 10th to the 90th percentile is at most 0.7% of the median for M14, 2.8% for DM4 and 1.0% for vLLM's backends.</li>
+<li><strong>Small steps have intervals.</strong> The 95% intervals of M11, M12, M14 and DM4 all exclude zero. The narrowest margin is M12, at −0.69% to −0.61%.</li>
+<li><strong>The hardware counters come from separate runs</strong> without a clock lock. The post uses their counts, and a time from them only for DM1.</li>
+</ul>
+<h3 id="does-the-clock-lock-flatter-the-result">Does The Clock Lock Flatter The Result?</h3>
+<p><strong>For the top-k, no: the ratios hardly change without it.</strong> The clock is locked at 2,250 MHz to make runs repeatable, below the card's maximum of 2,430. The MoE kernels were only timed with the lock.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Clock</th>
+<th class="num"><code>sm120</code>, µs</th>
+<th class="num"><code>b12x</code>, µs</th>
+<th class="num">T10, µs</th>
+<th class="num">vs <code>sm120</code></th>
+<th class="num">vs <code>b12x</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layer 36, 129,536 keys</td>
+<td>Locked</td>
+<td class="num">4,908.0</td>
+<td class="num">3,146.8</td>
+<td class="num">1,092.6</td>
+<td class="num">4.49×</td>
+<td class="num">2.87×</td>
+</tr>
+<tr>
+<td>Layer 36, 129,536 keys</td>
+<td>Default</td>
+<td class="num">4,551.7</td>
+<td class="num">2,988.0</td>
+<td class="num">1,018.9</td>
+<td class="num">4.47×</td>
+<td class="num">2.93×</td>
+</tr>
+<tr>
+<td>Layer 3, 250,624 keys</td>
+<td>Locked</td>
+<td class="num">8,898.5</td>
+<td class="num">6,243.3</td>
+<td class="num">1,758.2</td>
+<td class="num">5.06×</td>
+<td class="num">3.55×</td>
+</tr>
+<tr>
+<td>Layer 3, 250,624 keys</td>
+<td>Default</td>
+<td class="num">8,239.1</td>
+<td class="num">5,927.9</td>
+<td class="num">1,635.3</td>
+<td class="num">5.04×</td>
+<td class="num">3.62×</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="a-cross-check-with-flashinfers-own-benchmark">A Cross-Check With FlashInfer's Own Benchmark</h3>
+<p><strong>FlashInfer's benchmark gives nearly the same times for <code>b12x</code>.</strong> FlashInfer ships a script that times <code>b12x</code> in this mode, <code>benchmark_paged_indexer.py</code>. It was run at this model's sizes on its own random inputs, with the same clock lock. This project's bench timed <code>b12x</code> on the random inputs from section 4:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Earlier tokens</th>
+<th>Tile width</th>
+<th class="num">FlashInfer's benchmark, µs</th>
+<th class="num">This project's bench, µs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2,816</td>
+<td>Default</td>
+<td class="num">70.5</td>
+<td class="num">68.6</td>
+</tr>
+<tr>
+<td>129,536</td>
+<td>Default</td>
+<td class="num">3,683.1</td>
+<td class="num">3,695.6</td>
+</tr>
+<tr>
+<td>129,536</td>
+<td>131,072</td>
+<td class="num">3,379.2</td>
+<td class="num">3,397.6</td>
+</tr>
+<tr>
+<td>250,624</td>
+<td>Default</td>
+<td class="num">7,268.4</td>
+<td class="num">7,209.0</td>
+</tr>
+<tr>
+<td>250,624</td>
+<td>131,072</td>
+<td class="num">6,682.1</td>
+<td class="num">6,719.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two agree within 1% at 129,536 and 250,624 tokens (<code>results/topk/flashinfer-benchmark.txt</code>). At 2,816 tokens this project's bench gives a time 2.7% lower, which favors <code>b12x</code> in the comparison with T10. FlashInfer has no such script for its <code>sm120</code> kernel, only an example, so those times have no second source.</p>
+<h3 id="versions">Versions</h3>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU</td>
+<td>RTX PRO 6000 Blackwell Server Edition, 600 W limit, ECC on</td>
+</tr>
+<tr>
+<td>Driver, CUDA</td>
+<td>620.85.02, 13.2</td>
+</tr>
+<tr>
+<td>Python, PyTorch, Triton</td>
+<td>3.12.14, 2.14.0+cu132, 3.8.0</td>
+</tr>
+<tr>
+<td>CuTe DSL</td>
+<td>nvidia-cutlass-dsl 4.8.0</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td>main at <code>de6c57b3a</code></td>
+</tr>
+<tr>
+<td>Humming</td>
+<td>humming-kernels 0.1.21.post1</td>
+</tr>
+<tr>
+<td>FlashInfer</td>
+<td>0.7.8 for both top-k baselines; 0.7.7 inside the server, the version vLLM pins</td>
+</tr>
+<tr>
+<td>Model revision</td>
+<td><code>734979ee6f2e</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-the-kernels-were-made">How The Kernels Were Made</h3>
+<p><strong>The kernels are written in CuTe DSL,</strong> a Python language for GPU kernels. Each step started from what was slow, changed one thing, and then went through the correctness checks and the bench. The measurement decided whether the step stayed.</p>
+<h2 id="8-end-to-end-impact">8. End-To-End Impact</h2>
+<h3 id="test-setup">Test Setup</h3>
+<p><strong>One vLLM server runs on one card.</strong> Its context limit is 262,144 tokens, and it processes at most 4,096 tokens per step. All 24 users send their prompts at the same moment. There are four setups to compare: vLLM's defaults, vLLM with Humming, vLLM's defaults with only the top-k replaced, and all three kernels. Each ran three times, each time with a fresh server, and all of them used the same card, prompts and settings.</p>
+<p><strong>The kernels go into vLLM as plug-ins.</strong> vLLM loads two small Python packages at start-up, one for the top-k and one for the MoE, and its own source code is not changed. The top-k plug-in leaves calls with more than 262,144 keys to vLLM. The MoE plug-in sends calls of up to 64 tokens to DM4 and larger ones to M14.</p>
+<p><strong>The prompts have 240,000 tokens rather than the full context,</strong> because at 257,000 vLLM's default setup ran out of cache and had to evict a request. At 240,000, all 24 requests finished in every run and none was evicted.</p>
+<h3 id="results">Results</h3>
+<p>Median of three runs, with the lowest and highest in brackets. TTFT is the time to first token, and it includes waiting for other users' prompts. TPOT is the time per output token.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th></th>
+<th>vLLM default</th>
+<th>vLLM with Humming</th>
+<th>Top-k only (T10)</th>
+<th><strong>All three</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time until all are done, s</td>
+<td>785.87 [785.58–787.59]</td>
+<td>565.13 [564.99–565.22]</td>
+<td>678.87 [677.79–680.43]</td>
+<td><strong>440.22 [440.05–440.58]</strong></td>
+</tr>
+<tr>
+<td>TTFT, median user, s</td>
+<td>361.57 [361.03–361.61]</td>
+<td>247.51 [246.88–247.64]</td>
+<td>305.65 [305.08–306.74]</td>
+<td><strong>185.52 [185.18–185.65]</strong></td>
+</tr>
+<tr>
+<td>TTFT, P99, s</td>
+<td>690.41 [689.70–690.89]</td>
+<td>473.12 [472.43–473.55]</td>
+<td>584.28 [583.34–585.69]</td>
+<td><strong>355.42 [354.96–355.66]</strong></td>
+</tr>
+<tr>
+<td>TPOT, median user, ms</td>
+<td>100.14 [100.06–100.24]</td>
+<td>74.08 [73.95–74.21]</td>
+<td>87.56 [87.40–87.73]</td>
+<td><strong>58.75 [58.73–58.82]</strong></td>
+</tr>
+<tr>
+<td>TPOT, P99, ms</td>
+<td>174.63 [174.42–174.71]</td>
+<td>123.50 [123.50–123.67]</td>
+<td>149.80 [149.53–150.03]</td>
+<td><strong>95.08 [94.88–95.08]</strong></td>
+</tr>
+<tr>
+<td>Tokens/s per user, all 24 decoding</td>
+<td>40.34 [40.21–40.55]</td>
+<td>41.09 [40.95–41.33]</td>
+<td>40.37 [40.36–40.59]</td>
+<td><strong>44.55 [44.47–44.59]</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>"Top-k only" keeps vLLM's default MoE, so its fair comparison is the first column.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>All three kernels, change in</th>
+<th class="num">vs Humming</th>
+<th class="num">vs vLLM default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time until all are done</td>
+<td class="num">−22.1%</td>
+<td class="num">−44.0%</td>
+</tr>
+<tr>
+<td>TTFT, median user</td>
+<td class="num">−25.0%</td>
+<td class="num">−48.7%</td>
+</tr>
+<tr>
+<td>TTFT, P99</td>
+<td class="num">−24.9%</td>
+<td class="num">−48.5%</td>
+</tr>
+<tr>
+<td>TPOT, median user</td>
+<td class="num">−20.7%</td>
+<td class="num">−41.3%</td>
+</tr>
+<tr>
+<td>TPOT, P99</td>
+<td class="num">−23.0%</td>
+<td class="num">−45.6%</td>
+</tr>
+<tr>
+<td>Tokens/s per user, all 24 decoding</td>
+<td class="num">+8.4%</td>
+<td class="num">+10.4%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>With short prompts only the decode kernel matters much,</strong> because there are few earlier tokens to choose from. Tokens per second per user, with 3,000-token prompts:</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Users</th>
+<th class="num">vLLM default</th>
+<th class="num">vLLM with Humming</th>
+<th class="num"><strong>All three</strong></th>
+<th class="num">vs Humming</th>
+<th class="num">vs default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>24</td>
+<td class="num">47.98</td>
+<td class="num">49.70</td>
+<td class="num"><strong>54.98</strong></td>
+<td class="num">+10.6%</td>
+<td class="num">+14.6%</td>
+</tr>
+<tr>
+<td>8</td>
+<td class="num">74.75</td>
+<td class="num">76.61</td>
+<td class="num"><strong>83.90</strong></td>
+<td class="num">+9.5%</td>
+<td class="num">+12.2%</td>
+</tr>
+<tr>
+<td>1</td>
+<td class="num">106.25</td>
+<td class="num">109.65</td>
+<td class="num"><strong>111.26</strong></td>
+<td class="num">+1.5%</td>
+<td class="num">+4.7%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The runs didn't drift.</strong> The setups with T10 ran after the two that use only vLLM's own kernels, so one Humming run was repeated in between. It took 565.6 s, against 565.2 s the first time. Other jobs ran on the machine's other GPUs during some of the runs.</p>
+<h3 id="do-the-numbers-add-up">Do The Numbers Add Up?</h3>
+<p><strong>Mostly: the kernel timings predict the server's gain to within 4 to 7%.</strong> The estimate multiplies the time saved per call by the number of calls. The 24 prompts need 2,064 prefill steps, and the last user then needs 4,096 decode steps. Top-k times between the recorded sizes are interpolated.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th class="num">Top-k, s</th>
+<th class="num">Prefill MoE, s</th>
+<th class="num">Decode MoE, s</th>
+<th class="num">Predicted, s</th>
+<th class="num">Measured, s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top-k only vs default</td>
+<td class="num">112.5</td>
+<td class="num"></td>
+<td class="num"></td>
+<td class="num">112.5</td>
+<td class="num">107.0</td>
+</tr>
+<tr>
+<td>All three vs default</td>
+<td class="num">112.5</td>
+<td class="num">235.7</td>
+<td class="num">10.0</td>
+<td class="num">358.2</td>
+<td class="num">345.7</td>
+</tr>
+<tr>
+<td>All three vs Humming</td>
+<td class="num">112.5</td>
+<td class="num">13.5</td>
+<td class="num">7.8</td>
+<td class="num">133.8</td>
+<td class="num">124.9</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The top-k explains most of the gain over Humming.</strong> Every prediction is somewhat too high. Part of the reason is T10 itself: its calls add up to 16.1 s from the bench times, but 21.1 s when logged in the server.</p>
+<h2 id="9-limits-and-lessons">9. Limits And Lessons</h2>
+<h3 id="limits">Limits</h3>
+<ul>
+<li><strong>One model and one GPU type.</strong> The kernels are written for sm_120 and for this model's sizes: 4 score heads, top 2,048, 512 experts with 10 per token, and MXFP4 weights.</li>
+<li><strong>One kind of load.</strong> The large gains need very long prompts. With one user and a 3,000-token prompt, decoding is 1.5% faster than with Humming.</li>
+<li><strong>Ties are slow.</strong> T10 keeps at most 3,968 candidate keys per row. If thousands of keys have the same or almost the same score near the cut, the list overflows and the row takes the slow path. The result stays exact.</li>
+<li><strong>A later version of the top-k kernel is not the one timed here.</strong> It is proposed for FlashInfer as <code>backend="sm120_cute"</code> in <a href="https://github.com/flashinfer-ai/flashinfer/pull/11454" target="_blank" rel="noopener">PR 11454</a>. When a row's list overflows, it takes a second sample that can split ties, so a tie at a score of zero no longer needs the slow path. On FlashInfer's example inputs, T10's slow case, it takes 1,233.9 µs at 129,536 tokens and 2,151.1 µs at 250,624, where T10 takes 22,258.7 and 42,853.4. On the four long recorded calls it is 1% to 4% slower than T10. It also defines what happens with NaN scores and checks its arguments, which T10 doesn't. These times come from the PR's own benchmark, in a separate session on a second card of the same model. The PR's kernel has not run in a server.</li>
+<li><strong>Some short calls still fall back.</strong> 5,597 of T10's 5,600 slow rows were in calls with fewer than 50,000 keys. With longer inputs a single slow row is expensive: T10's slowest call, 24.4 ms at 180,224 keys, had one.</li>
+<li><strong>Above 262,144 keys</strong> T10 samples one key in 32 or fewer instead of one in 16, and more rows take the slow path. On random scores that was 0.17% of the rows at 300,000 keys and 21% at 1,100,000. No server run used that range. In tests its output was right on 600 rows at up to 1,000,000 keys.</li>
+<li><strong>The kernels trust their inputs.</strong> They expect the sizes, types and value ranges that vLLM passes, and they don't check them. A wrong argument can give wrong numbers or a GPU fault. In two cases it can overwrite other GPU memory without an error: a T10 key range that ends past the last key, and an M14 call with more than 52,428 tokens. The repo's README lists what the caller has to make sure of. It also has a second version of each kernel that checks its inputs, for use outside the vLLM plug-ins. The checks add 2 to 7 µs to a top-k call and less than 0.1% to an MoE call on the GPU, and 12 to 36 µs on the CPU for a call outside a CUDA graph. All times in this post are for the versions without checks.</li>
+<li><strong>Bare metal only.</strong> The card's confidential-computing mode is not covered.</li>
+<li><strong>The MoE comparison uses two setups:</strong> vLLM's backends were timed inside the server, and M14 and DM4 in a standalone bench. The server runs in section 8 don't have this difference.</li>
+</ul>
+<h3 id="lessons">Lessons</h3>
+<ul>
+<li><strong>Test a sampled method on real text.</strong> Five recorded calls showed no problem with T6. Two of the 24 real prompts held 96% of its slow rows.</li>
+<li><strong>A fixed sampling step can line up with the data.</strong> One random position per block costs nothing measurable and removes the risk.</li>
+<li><strong>Check that skipped work is really skipped.</strong> A condition in the source can become masked instructions that still run. A hardware counter shows the difference, and the program's output doesn't.</li>
+<li><strong>Recomputing can be cheaper than storing.</strong> Scoring twice moved about 0.22 GB instead of the 5.6 GB read for selection alone, and it was faster.</li>
+<li><strong>Check what the baseline does before timing it.</strong> The bench sorts vLLM's top-k output so that it can be graded, but the server doesn't. Counting that sort would have raised the gain at layer 3 with 2,816 keys from 1.98× to 5.14×.</li>
+</ul>
+<h2 id="10-reproduce">10. Reproduce</h2>
+<p>Everything is in <a href="https://github.com/emcthye/nemochonk-kernels-sm120" target="_blank" rel="noopener"><code>emcthye/nemochonk-kernels-sm120</code></a>, under Apache-2.0.</p>
+<ol>
+<li><strong>Hardware:</strong> one sm_120 GPU with 96 GB. The numbers here are for the RTX PRO 6000 Blackwell Server Edition. Locking the clock and reading hardware counters need root.</li>
+<li><strong>Software:</strong> <code>env/setup.sh</code> installs the versions from section 7.</li>
+<li><strong>Recorded inputs:</strong> <code>data/fetch_inputs.sh</code> downloads about 0.5 GB from the v1.0 release.</li>
+<li><strong>Model weights:</strong> these are not included. <code>data/build_moe_weights.py</code> takes the three layers it needs from your own copy of the checkpoint. The model's license requires a separate agreement for some commercial uses, so read it first.</li>
+<li><strong>Run:</strong></li>
+</ol>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All correctness checks</td>
+<td><code>pytest tests/</code></td>
+</tr>
+<tr>
+<td>Top-k tables</td>
+<td><code>scripts/final_bench.sh &lt;gpu&gt; out/final topk b12x</code></td>
+</tr>
+<tr>
+<td>Step tables</td>
+<td><code>scripts/final_bench.sh &lt;gpu&gt; out/final steps</code></td>
+</tr>
+<tr>
+<td>Memory and tensor-core ceilings</td>
+<td><code>scripts/final_bench.sh &lt;gpu&gt; out/final ceilings</code></td>
+</tr>
+<tr>
+<td>vLLM's MoE backends</td>
+<td><code>MODEL_DIR=&lt;checkpoint&gt; GPU=&lt;gpu&gt; bench/e2e/stock_moe.sh</code></td>
+</tr>
+<tr>
+<td>Server runs</td>
+<td><code>MODEL_DIR=&lt;checkpoint&gt; GPU=&lt;gpu&gt; bench/e2e/run_arms.sh</code></td>
+</tr>
+<tr>
+<td>Accuracy inside the server</td>
+<td><code>MODEL_DIR=&lt;checkpoint&gt; GPU=&lt;gpu&gt; bench/e2e/accuracy.sh</code></td>
+</tr>
+<tr>
+<td>Compute Sanitizer on one small call</td>
+<td><code>tools/sanitize.sh python bench/nc_release_sanitize.py run T10:sampled out/t10.pt</code></td>
+</tr>
+<tr>
+<td>FlashInfer's own benchmark of <code>b12x</code></td>
+<td>In a FlashInfer checkout: <code>python benchmarks/experimental/b12x/benchmark_paged_indexer.py</code>, with the options in <code>results/README.md</code></td>
+</tr>
+<tr>
+<td>Slow top-k rows on real prompts</td>
+<td><code>MODEL_DIR=&lt;checkpoint&gt; GPU=&lt;gpu&gt; bench/e2e/count_rows.sh kernels/topk/T10.py</code></td>
+</tr>
+<tr>
+<td>The estimate in section 8</td>
+<td><code>python bench/e2e/predict.py</code></td>
+</tr>
+<tr>
+<td>Figures</td>
+<td><code>python scripts/make_figures.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<ol start="6">
+<li><strong>Expected results:</strong> <code>pytest</code> passes 49 tests, 10 for the timed kernels and 39 for the versions that check their inputs. Three of them need a second GPU. At the locked clock, kernel times on the same card should repeat within about 1%, and calls of 2,816 keys within one or two steps of the GPU's timer (1 to 2 µs). Another card of the same model can differ in absolute time, so compare kernels within one card. The server prompts are built from vLLM's documentation and Python's standard library, so their text will differ slightly from the ones used here.</li>
+<li><strong>Raw data:</strong> <code>results/README.md</code> lists every file behind these numbers and the command that makes it. The v1.0 release also has one Nsight Compute profiler report for each of the three final kernels.</li>
+</ol>
+      </article>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var toc = document.querySelector('.toc');
+      if (window.matchMedia('(max-width: 960px)').matches) toc.removeAttribute('open');
+      if (!('IntersectionObserver' in window)) return;
+      var links = {}, heads = document.querySelectorAll('.prose h2');
+      toc.querySelectorAll('a').forEach(function (a) { links[a.hash.slice(1)] = a; });
+      function mark() {
+        var cur = heads[0];
+        heads.forEach(function (x) { if (x.getBoundingClientRect().top < 140) cur = x; });
+        for (var id in links) links[id].removeAttribute('aria-current');
+        if (links[cur.id]) links[cur.id].setAttribute('aria-current', 'true');
+      }
+      mark(); window.addEventListener('scroll', mark, { passive: true });
+    })();
+  </script>
+</body>
+</html>

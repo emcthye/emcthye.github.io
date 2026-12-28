@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="The mixture-of-experts kernels, step by step, RTX PRO 6000 Blackwell Server Edition">
+<title>The mixture-of-experts kernels, step by step, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" fill="#191919" text-anchor="start" font-weight="600" >The mixture-of-experts kernels, step by step, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" fill="#666666" text-anchor="start" font-weight="400" >Mean µs over the recorded calls: 6 prefill calls of 2,816 tokens, 9 decode calls of 24 tokens. Each step changes one thing.</text>
+<text x="40.0" y="655.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Source: results/steps/steps-prefill*.jsonl, steps-decode.jsonl, results/moe/. The two panels have different scales. Lower is better.</text>
+<line x1="110.0" y1="559.0" x2="660.0" y2="559.0" stroke="#c2c2c2" stroke-width="1.0"/>
+<text x="100.0" y="563.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">0</text>
+<line x1="110.0" y1="489.2" x2="660.0" y2="489.2" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="493.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">1,500</text>
+<line x1="110.0" y1="419.3" x2="660.0" y2="419.3" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="423.3" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">3,000</text>
+<line x1="110.0" y1="349.5" x2="660.0" y2="349.5" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="353.5" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">4,500</text>
+<line x1="110.0" y1="279.7" x2="660.0" y2="279.7" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="283.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">6,000</text>
+<line x1="110.0" y1="209.8" x2="660.0" y2="209.8" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="213.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">7,500</text>
+<line x1="110.0" y1="140.0" x2="660.0" y2="140.0" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="144.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">9,000</text>
+<text x="110.0" y="126.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Prefill, µs per call</text>
+<line x1="110.0" y1="285.3" x2="660.0" y2="285.3" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="668.0" y="289.3" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM default 5,878</text>
+<line x1="110.0" y1="464.3" x2="660.0" y2="464.3" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="668.0" y="468.3" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Humming 2,033</text>
+<line x1="110.0" y1="512.1" x2="660.0" y2="512.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="668.0" y="516.1" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Floor 1,008</text>
+<path d="M119.2,559.0 V175.0 Q119.2,171.0 123.2,171.0 H139.2 Q143.2,171.0 143.2,175.0 V559.0 Z" fill="#257de0"/>
+<text x="131.2" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M0</text>
+<text x="131.2" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">8,335</text>
+<path d="M161.5,559.0 V387.9 Q161.5,383.9 165.5,383.9 H181.5 Q185.5,383.9 185.5,387.9 V559.0 Z" fill="#257de0"/>
+<text x="173.5" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M1</text>
+<text x="173.5" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">3,761</text>
+<path d="M203.8,559.0 V423.6 Q203.8,419.6 207.8,419.6 H223.8 Q227.8,419.6 227.8,423.6 V559.0 Z" fill="#257de0"/>
+<text x="215.8" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M2</text>
+<text x="215.8" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">2,994</text>
+<path d="M246.1,559.0 V436.5 Q246.1,432.5 250.1,432.5 H266.1 Q270.1,432.5 270.1,436.5 V559.0 Z" fill="#257de0"/>
+<text x="258.1" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M3</text>
+<text x="258.1" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">2,718</text>
+<path d="M288.4,559.0 V448.2 Q288.4,444.2 292.4,444.2 H308.4 Q312.4,444.2 312.4,448.2 V559.0 Z" fill="#257de0"/>
+<text x="300.4" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M4</text>
+<text x="300.4" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">2,466</text>
+<path d="M330.7,559.0 V460.0 Q330.7,456.0 334.7,456.0 H350.7 Q354.7,456.0 354.7,460.0 V559.0 Z" fill="#257de0"/>
+<text x="342.7" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M5</text>
+<text x="342.7" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">2,213</text>
+<path d="M373.0,559.0 V464.3 Q373.0,460.3 377.0,460.3 H393.0 Q397.0,460.3 397.0,464.3 V559.0 Z" fill="#257de0"/>
+<text x="385.0" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M6</text>
+<text x="385.0" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">2,120</text>
+<path d="M415.3,559.0 V467.2 Q415.3,463.2 419.3,463.2 H435.3 Q439.3,463.2 439.3,467.2 V559.0 Z" fill="#257de0"/>
+<text x="427.3" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M8</text>
+<text x="427.3" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">2,058</text>
+<path d="M457.6,559.0 V475.6 Q457.6,471.6 461.6,471.6 H477.6 Q481.6,471.6 481.6,475.6 V559.0 Z" fill="#257de0"/>
+<text x="469.6" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M10</text>
+<text x="469.6" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">1,878</text>
+<path d="M499.9,559.0 V477.1 Q499.9,473.1 503.9,473.1 H519.9 Q523.9,473.1 523.9,477.1 V559.0 Z" fill="#257de0"/>
+<text x="511.9" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M11</text>
+<text x="511.9" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">1,846</text>
+<path d="M542.2,559.0 V477.7 Q542.2,473.7 546.2,473.7 H562.2 Q566.2,473.7 566.2,477.7 V559.0 Z" fill="#257de0"/>
+<text x="554.2" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M12</text>
+<text x="554.2" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">1,833</text>
+<path d="M584.5,559.0 V477.8 Q584.5,473.8 588.5,473.8 H604.5 Q608.5,473.8 608.5,477.8 V559.0 Z" fill="#257de0"/>
+<text x="596.5" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >M13</text>
+<text x="596.5" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">1,831</text>
+<path d="M626.8,559.0 V479.2 Q626.8,475.2 630.8,475.2 H646.8 Q650.8,475.2 650.8,479.2 V559.0 Z" fill="#257de0"/>
+<text x="638.8" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >M14</text>
+<text x="638.8" y="601.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-variant-numeric="tabular-nums">1,800</text>
+<text x="385.0" y="623.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" >M7 and M9 were not faster, and were dropped</text>
+<line x1="870.0" y1="559.0" x2="1070.0" y2="559.0" stroke="#c2c2c2" stroke-width="1.0"/>
+<text x="860.0" y="563.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">0</text>
+<line x1="870.0" y1="475.2" x2="1070.0" y2="475.2" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="860.0" y="479.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">100</text>
+<line x1="870.0" y1="391.4" x2="1070.0" y2="391.4" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="860.0" y="395.4" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">200</text>
+<line x1="870.0" y1="307.6" x2="1070.0" y2="307.6" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="860.0" y="311.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">300</text>
+<line x1="870.0" y1="223.8" x2="1070.0" y2="223.8" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="860.0" y="227.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">400</text>
+<line x1="870.0" y1="140.0" x2="1070.0" y2="140.0" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="860.0" y="144.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">500</text>
+<text x="870.0" y="126.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Decode, µs per call</text>
+<line x1="870.0" y1="283.7" x2="1070.0" y2="283.7" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1078.0" y="283.7" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM default 328</text>
+<line x1="870.0" y1="300.1" x2="1070.0" y2="300.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1078.0" y="310.1" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Humming 309</text>
+<line x1="870.0" y1="404.7" x2="1070.0" y2="404.7" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1078.0" y="408.7" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Floor 184</text>
+<path d="M878.0,559.0 V196.1 Q878.0,192.1 882.0,192.1 H898.0 Q902.0,192.1 902.0,196.1 V559.0 Z" fill="#257de0"/>
+<text x="890.0" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >DM0</text>
+<text x="890.0" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">438</text>
+<path d="M918.0,559.0 V345.7 Q918.0,341.7 922.0,341.7 H938.0 Q942.0,341.7 942.0,345.7 V559.0 Z" fill="#257de0"/>
+<text x="930.0" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >DM1</text>
+<text x="930.0" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">259</text>
+<path d="M958.0,559.0 V360.0 Q958.0,356.0 962.0,356.0 H978.0 Q982.0,356.0 982.0,360.0 V559.0 Z" fill="#257de0"/>
+<text x="970.0" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >DM2</text>
+<text x="970.0" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">242</text>
+<path d="M998.0,559.0 V358.8 Q998.0,354.8 1002.0,354.8 H1018.0 Q1022.0,354.8 1022.0,358.8 V559.0 Z" fill="#257de0"/>
+<text x="1010.0" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >DM3</text>
+<text x="1010.0" y="601.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">244</text>
+<path d="M1038.0,559.0 V361.1 Q1038.0,357.1 1042.0,357.1 H1058.0 Q1062.0,357.1 1062.0,361.1 V559.0 Z" fill="#257de0"/>
+<text x="1050.0" y="581.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >DM4</text>
+<text x="1050.0" y="601.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" font-variant-numeric="tabular-nums">241</text>
+<text x="970.0" y="623.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" ></text>
+</svg>

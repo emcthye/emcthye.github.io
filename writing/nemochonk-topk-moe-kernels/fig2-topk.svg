@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="One top-k call, RTX PRO 6000 Blackwell Server Edition">
+<title>One top-k call, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" fill="#191919" text-anchor="start" font-weight="600" >One top-k call, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" fill="#666666" text-anchor="start" font-weight="400" >2,816 new tokens each keep their 2,048 best earlier tokens. Median of 40 replays, L2 cache flushed before each, SM clock locked at 2,250 MHz.</text>
+<text x="40.0" y="655.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Source: results/topk/bench-recorded.jsonl, bench-worst.jsonl, bench-b12x-*.jsonl. The two panels have different scales. p10 to p90 spans under 13% of the median everywhere. Lower is better.</text>
+<rect x="110.0" y="102" width="12" height="12" rx="2" fill="#6a4ce2"/>
+<text x="128.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >FlashInfer sm120</text>
+<rect x="264.0" y="102" width="12" height="12" rx="2" fill="#c2347d"/>
+<text x="282.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >FlashInfer b12x</text>
+<rect x="411.0" y="102" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="429.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >vLLM default</text>
+<rect x="537.0" y="102" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="555.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >T10</text>
+<line x1="600.0" y1="108.0" x2="620.0" y2="108.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="626.0" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400" >Floor</text>
+<line x1="110.0" y1="571.0" x2="430.0" y2="571.0" stroke="#c2c2c2" stroke-width="1.0"/>
+<text x="100.0" y="575.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">0</text>
+<line x1="110.0" y1="513.7" x2="430.0" y2="513.7" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="517.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">50</text>
+<line x1="110.0" y1="456.4" x2="430.0" y2="456.4" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="460.4" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">100</text>
+<line x1="110.0" y1="399.1" x2="430.0" y2="399.1" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="403.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">150</text>
+<line x1="110.0" y1="341.9" x2="430.0" y2="341.9" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="345.9" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">200</text>
+<line x1="110.0" y1="284.6" x2="430.0" y2="284.6" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="288.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">250</text>
+<line x1="110.0" y1="227.3" x2="430.0" y2="227.3" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="231.3" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">300</text>
+<line x1="110.0" y1="170.0" x2="430.0" y2="170.0" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="174.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">350</text>
+<text x="110.0" y="156.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >µs per call</text>
+<path d="M139.0,571.0 V465.9 Q139.0,461.9 143.0,461.9 H159.0 Q163.0,461.9 163.0,465.9 V571.0 Z" fill="#6a4ce2"/>
+<path d="M165.0,571.0 V496.4 Q165.0,492.4 169.0,492.4 H185.0 Q189.0,492.4 189.0,496.4 V571.0 Z" fill="#c2347d"/>
+<path d="M191.0,571.0 V454.1 Q191.0,450.1 195.0,450.1 H211.0 Q215.0,450.1 215.0,454.1 V571.0 Z" fill="#f47230"/>
+<path d="M217.0,571.0 V514.0 Q217.0,510.0 221.0,510.0 H237.0 Q241.0,510.0 241.0,514.0 V571.0 Z" fill="#257de0"/>
+<text x="229.0" y="502.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >53</text>
+<line x1="134.0" y1="552.4" x2="246.0" y2="552.4" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="190.0" y="593.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >2,816 tokens</text>
+<text x="190.0" y="611.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >layer 3</text>
+<text x="190.0" y="631.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >1.29× vs b12x</text>
+<path d="M299.0,571.0 V437.7 Q299.0,433.7 303.0,433.7 H319.0 Q323.0,433.7 323.0,437.7 V571.0 Z" fill="#6a4ce2"/>
+<path d="M325.0,571.0 V494.0 Q325.0,490.0 329.0,490.0 H345.0 Q349.0,490.0 349.0,494.0 V571.0 Z" fill="#c2347d"/>
+<path d="M351.0,571.0 V399.0 Q351.0,395.0 355.0,395.0 H371.0 Q375.0,395.0 375.0,399.0 V571.0 Z" fill="#f47230"/>
+<path d="M377.0,571.0 V509.4 Q377.0,505.4 381.0,505.4 H397.0 Q401.0,505.4 401.0,509.4 V571.0 Z" fill="#257de0"/>
+<text x="389.0" y="497.4" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >57</text>
+<line x1="294.0" y1="552.4" x2="406.0" y2="552.4" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="350.0" y="593.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >2,816 tokens</text>
+<text x="350.0" y="611.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >layer 22</text>
+<text x="350.0" y="631.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >1.23× vs b12x</text>
+<line x1="510.0" y1="571.0" x2="1160.0" y2="571.0" stroke="#c2c2c2" stroke-width="1.0"/>
+<text x="500.0" y="575.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="510.0" y1="513.7" x2="1160.0" y2="513.7" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="517.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">2.5</text>
+<line x1="510.0" y1="456.4" x2="1160.0" y2="456.4" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="460.4" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">5.0</text>
+<line x1="510.0" y1="399.1" x2="1160.0" y2="399.1" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="403.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">7.5</text>
+<line x1="510.0" y1="341.9" x2="1160.0" y2="341.9" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="345.9" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">10.0</text>
+<line x1="510.0" y1="284.6" x2="1160.0" y2="284.6" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="288.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">12.5</text>
+<line x1="510.0" y1="227.3" x2="1160.0" y2="227.3" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="231.3" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">15.0</text>
+<line x1="510.0" y1="170.0" x2="1160.0" y2="170.0" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="500.0" y="174.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">17.5</text>
+<text x="510.0" y="156.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >ms per call</text>
+<path d="M540.2,571.0 V462.5 Q540.2,458.5 544.2,458.5 H560.2 Q564.2,458.5 564.2,462.5 V571.0 Z" fill="#6a4ce2"/>
+<path d="M566.2,571.0 V502.9 Q566.2,498.9 570.2,498.9 H586.2 Q590.2,498.9 590.2,502.9 V571.0 Z" fill="#c2347d"/>
+<path d="M592.2,571.0 V388.8 Q592.2,384.8 596.2,384.8 H612.2 Q616.2,384.8 616.2,388.8 V571.0 Z" fill="#f47230"/>
+<path d="M618.2,571.0 V550.0 Q618.2,546.0 622.2,546.0 H638.2 Q642.2,546.0 642.2,550.0 V571.0 Z" fill="#257de0"/>
+<text x="630.2" y="538.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >1.1</text>
+<line x1="535.2" y1="561.2" x2="647.2" y2="561.2" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="591.2" y="593.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >129,536 tokens</text>
+<text x="591.2" y="611.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >layer 36</text>
+<text x="591.2" y="631.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >2.87× vs b12x</text>
+<path d="M702.8,571.0 V371.1 Q702.8,367.1 706.8,367.1 H722.8 Q726.8,367.1 726.8,371.1 V571.0 Z" fill="#6a4ce2"/>
+<path d="M728.8,571.0 V431.9 Q728.8,427.9 732.8,427.9 H748.8 Q752.8,427.9 752.8,431.9 V571.0 Z" fill="#c2347d"/>
+<path d="M754.8,571.0 V202.3 Q754.8,198.3 758.8,198.3 H774.8 Q778.8,198.3 778.8,202.3 V571.0 Z" fill="#f47230"/>
+<path d="M780.8,571.0 V534.7 Q780.8,530.7 784.8,530.7 H800.8 Q804.8,530.7 804.8,534.7 V571.0 Z" fill="#257de0"/>
+<text x="792.8" y="522.7" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >1.8</text>
+<line x1="697.8" y1="551.9" x2="809.8" y2="551.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="753.8" y="593.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >250,624 tokens</text>
+<text x="753.8" y="611.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >layer 3</text>
+<text x="753.8" y="631.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >3.55× vs b12x</text>
+<path d="M865.2,571.0 V366.0 Q865.2,362.0 869.2,362.0 H885.2 Q889.2,362.0 889.2,366.0 V571.0 Z" fill="#6a4ce2"/>
+<path d="M891.2,571.0 V432.5 Q891.2,428.5 895.2,428.5 H911.2 Q915.2,428.5 915.2,432.5 V571.0 Z" fill="#c2347d"/>
+<path d="M917.2,571.0 V203.5 Q917.2,199.5 921.2,199.5 H937.2 Q941.2,199.5 941.2,203.5 V571.0 Z" fill="#f47230"/>
+<path d="M943.2,571.0 V532.7 Q943.2,528.7 947.2,528.7 H963.2 Q967.2,528.7 967.2,532.7 V571.0 Z" fill="#257de0"/>
+<text x="955.2" y="520.7" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >1.8</text>
+<line x1="860.2" y1="551.9" x2="972.2" y2="551.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="916.2" y="593.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >250,624 tokens</text>
+<text x="916.2" y="611.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >layer 22</text>
+<text x="916.2" y="631.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >3.36× vs b12x</text>
+<path d="M1027.8,571.0 V388.3 Q1027.8,384.3 1031.8,384.3 H1047.8 Q1051.8,384.3 1051.8,388.3 V571.0 Z" fill="#6a4ce2"/>
+<path d="M1053.8,571.0 V455.0 Q1053.8,451.0 1057.8,451.0 H1073.8 Q1077.8,451.0 1077.8,455.0 V571.0 Z" fill="#c2347d"/>
+<path d="M1079.8,571.0 V288.9 Q1079.8,284.9 1083.8,284.9 H1099.8 Q1103.8,284.9 1103.8,288.9 V571.0 Z" fill="#f47230"/>
+<path d="M1105.8,571.0 V540.1 Q1105.8,536.1 1109.8,536.1 H1125.8 Q1129.8,536.1 1129.8,540.1 V571.0 Z" fill="#257de0"/>
+<text x="1117.8" y="528.1" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >1.5</text>
+<line x1="1022.8" y1="554.9" x2="1134.8" y2="554.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1078.8" y="593.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" >211,200 tokens</text>
+<text x="1078.8" y="611.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" >saved slow call</text>
+<text x="1078.8" y="631.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600" >3.45× vs b12x</text>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Useful work per second against the card&apos;s limits, RTX PRO 6000 Blackwell Server Edition">
+<title>Useful work per second against the card&apos;s limits, RTX PRO 6000 Blackwell Server Edition</title>
+<rect width="1200" height="675" fill="#ffffff"/>
+<text x="40.0" y="46.0" font-size="22" fill="#191919" text-anchor="start" font-weight="600" >Useful work per second against the card&apos;s limits, RTX PRO 6000 Blackwell Server Edition</text>
+<text x="40.0" y="74.0" font-size="14" fill="#666666" text-anchor="start" font-weight="400" >Ceilings measured at 2,250 MHz and rounded as in the benches: 1,537 GB/s DRAM read, 863 TFLOP/s in FP8, 432 in BF16. Both axes are logarithmic.</text>
+<text x="40.0" y="655.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >Points: the call&apos;s FLOPs (two per multiply-add) ÷ its measured time. Source: results/topk/, results/moe/.</text>
+<line x1="110.0" y1="582.8" x2="1140.0" y2="582.8" stroke="#c2c2c2" stroke-width="1.0"/>
+<text x="100.0" y="586.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">2</text>
+<line x1="110.0" y1="514.6" x2="1140.0" y2="514.6" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="518.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">5</text>
+<line x1="110.0" y1="463.0" x2="1140.0" y2="463.0" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="467.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">10</text>
+<line x1="110.0" y1="411.3" x2="1140.0" y2="411.3" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="415.3" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">20</text>
+<line x1="110.0" y1="343.1" x2="1140.0" y2="343.1" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="347.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">50</text>
+<line x1="110.0" y1="291.5" x2="1140.0" y2="291.5" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="295.5" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">100</text>
+<line x1="110.0" y1="239.9" x2="1140.0" y2="239.9" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="243.9" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">200</text>
+<line x1="110.0" y1="171.6" x2="1140.0" y2="171.6" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="175.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">500</text>
+<line x1="110.0" y1="120.0" x2="1140.0" y2="120.0" stroke="#e7e7e7" stroke-width="1.0"/>
+<text x="100.0" y="124.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" font-variant-numeric="tabular-nums">1,000</text>
+<text x="161.2" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">5</text>
+<text x="238.8" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">10</text>
+<text x="361.6" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">30</text>
+<text x="496.2" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">100</text>
+<text x="619.1" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">300</text>
+<text x="753.8" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">1,000</text>
+<text x="876.6" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">3,000</text>
+<text x="1011.2" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">10,000</text>
+<text x="1134.1" y="605.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" font-variant-numeric="tabular-nums">30,000</text>
+<text x="110.0" y="108.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400" >TFLOP/s</text>
+<text x="625.0" y="629.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" >FLOPs per byte the call must move (log scale)</text>
+<line x1="689.2" y1="131.0" x2="1140.0" y2="131.0" stroke="#191919" stroke-width="2"/>
+<text x="1140.0" y="122.0" font-size="13" fill="#191919" text-anchor="end" font-weight="400" >FP8 tensor cores, 863 TFLOP/s</text>
+<line x1="611.8" y1="182.5" x2="1140.0" y2="182.5" stroke="#191919" stroke-width="2"/>
+<text x="1140.0" y="173.5" font-size="13" fill="#191919" text-anchor="end" font-weight="400" >BF16 tensor cores, 432 TFLOP/s</text>
+<line x1="110.0" y1="516.7" x2="689.2" y2="131.0" stroke="#191919" stroke-width="2"/>
+<text x="393.8" y="317.7" font-size="13" fill="#191919" text-anchor="middle" font-weight="400" transform="rotate(-33.7 393.8 317.7)">DRAM, 1,537 GB/s</text>
+<circle cx="1036.5" cy="307.0" r="6" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<text x="1023.5" y="312.0" font-size="13" fill="#191919" text-anchor="end" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">FlashInfer sm120: 81</text>
+<circle cx="1036.5" cy="280.6" r="6" fill="#c2347d" stroke="#ffffff" stroke-width="2"/>
+<text x="1023.5" y="285.6" font-size="13" fill="#191919" text-anchor="end" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">FlashInfer b12x: 116</text>
+<circle cx="1036.5" cy="351.9" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1023.5" y="356.9" font-size="13" fill="#191919" text-anchor="end" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">vLLM default: 44</text>
+<circle cx="1036.5" cy="186.2" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="1023.5" y="203.2" font-size="13" fill="#191919" text-anchor="end" font-weight="600"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">T10: 411</text>
+<circle cx="588.8" cy="329.2" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="601.8" y="334.2" font-size="13" fill="#191919" text-anchor="start" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">vLLM default: 60</text>
+<circle cx="588.8" cy="250.1" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="601.8" y="262.1" font-size="13" fill="#191919" text-anchor="start" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">vLLM Humming: 174</text>
+<circle cx="588.8" cy="241.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="601.8" y="240.0" font-size="13" fill="#191919" text-anchor="start" font-weight="600"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">M14: 197</text>
+<circle cx="199.9" cy="469.2" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="212.9" y="492.2" font-size="13" fill="#191919" text-anchor="start" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">vLLM default: 9.2</text>
+<circle cx="199.9" cy="464.6" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="212.9" y="471.6" font-size="13" fill="#191919" text-anchor="start" font-weight="400"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">vLLM Humming: 9.8</text>
+<circle cx="246.0" cy="446.2" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="259.0" y="446.2" font-size="13" fill="#191919" text-anchor="start" font-weight="600"  stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">DM4, skipping zero units: 12.5</text>
+<text x="1036.5" y="386.3" font-size="14" fill="#666666" text-anchor="middle" font-weight="600" >Top-k</text>
+<text x="588.4" y="365.5" font-size="14" fill="#666666" text-anchor="middle" font-weight="600" >Prefill MoE</text>
+<text x="200.4" y="508.9" font-size="14" fill="#666666" text-anchor="start" font-weight="600" >Decode MoE</text>
+</svg>
