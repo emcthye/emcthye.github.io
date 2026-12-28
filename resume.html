@@ -155,21 +155,11 @@
 
         <article class="job">
           <div class="job__head">
-            <h3 class="job__title">IoT Application Engineer · <span class="job__org">CAD-IT Consultants</span></h3>
-            <span class="job__when">Nov 2018 – Dec 2019</span>
-          </div>
-          <ul>
-            <li>IoT condition-monitoring dashboards for oil and gas on PTC ThingWorx; Schneider StruxureWare, Zabbix and SAP HANA.</li>
-          </ul>
-        </article>
-
-        <article class="job">
-          <div class="job__head">
             <h3 class="job__title">Early career</h3>
-            <span class="job__when">2015 – 2018</span>
+            <span class="job__when">2015 – 2019</span>
           </div>
           <ul>
-            <li><b>Xin Hwa Holdings</b> Mobile App Developer, Android &amp; iOS (2018) · <b>ADAX</b> Enterprise Data Scientist Programme (2017) · <b>Inlight Holdings</b> Engineering Intern (2016) · <b>MMC-Gamuda</b> Summer Intern, MRT (2015)</li>
+            <li><b>CAD-IT Consultants</b> IoT Application Engineer, oil and gas condition monitoring (2018–2019) · <b>Xin Hwa Holdings</b> Mobile App Developer, Android &amp; iOS (2018) · <b>ADAX</b> Enterprise Data Scientist Programme (2017) · <b>Inlight Holdings</b> Engineering Intern (2016) · <b>MMC-Gamuda</b> Summer Intern, MRT (2015)</li>
           </ul>
         </article>
       </section>
@@ -177,18 +167,33 @@
       <section aria-labelledby="h-proj">
         <h2 id="h-proj">Projects</h2>
         <div class="projects">
-          <div class="proj proj--wide">
-            <a href="https://emcthye.github.io/writing/moe-prefill-kernel/"><b>MoE Prefill Kernel for RTX PRO 6000 Blackwell Server Edition <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>
-            <p>A GPU kernel for Qwen4-35B-A3B, checked against an FP32 reference, profiled and timed. One MoE call runs 1.62× faster than stock FlashInfer. In vLLM, median time to first token falls 9.2% and output tokens per second rise 5.9%.</p>
-            <span>Dec 2026 · CuTe DSL · vLLM · FlashInfer · <a href="https://github.com/emcthye/moe-prefill-sm120">github.com/emcthye/moe-prefill-sm120</a></span>
-          </div>
-          <div class="proj proj--wide">
-            <b>Top-k, MoE and Attention Kernels for RTX PRO 6000 Blackwell Server Edition</b>
-            <ul>
-              <li><a href="https://emcthye.github.io/writing/nemochonk-topk-moe-kernels/">NemoChonk-Nano</a>: top-k 3.55× faster than FlashInfer's fastest kernel at 250,624 tokens.</li>
-              <li><a href="https://emcthye.github.io/writing/sparse-attention-prefill-kernel/">Qwen4-35B-A3B</a>: sparse attention prefill 3.55× faster on average than vLLM's default.</li>
-              <li><a href="https://emcthye.github.io/writing/muse-glimmer-attention-kernels/">Muse Glimmer 1.5</a>: decode 1.66× and prefill 2.42× faster than the fastest stock kernel.</li>
-            </ul>
+          <div class="kernels">
+            <h3>GPU Kernels for RTX PRO 6000 Blackwell Server Edition</h3>
+            <table>
+              <thead><tr><th scope="col">Model and kernel</th><th scope="col">One GPU call</th><th scope="col">In the vLLM server</th></tr></thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><a href="https://emcthye.github.io/writing/nemochonk-topk-moe-kernels/">NemoChonk-Nano-95B-A7B</a><span>Top-k and MoE · <a href="https://github.com/emcthye/nemochonk-kernels-sm120">code</a></span></th>
+                  <td data-label="One GPU call"><b>3.55×</b> faster than FlashInfer's best top-k at 250,624 tokens</td>
+                  <td data-label="In the vLLM server"><b>22.1%</b> shorter 24-user job than with Humming</td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="https://emcthye.github.io/writing/sparse-attention-prefill-kernel/">Qwen4-35B-A3B</a><span>Sparse attention prefill · <a href="https://github.com/emcthye/qsa-prefill-sm120">code</a></span></th>
+                  <td data-label="One GPU call"><b>3.55×</b> faster on average than vLLM's default</td>
+                  <td data-label="In the vLLM server"><b>16.7%</b> shorter median time to first token</td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="https://emcthye.github.io/writing/moe-prefill-kernel/">Qwen4-35B-A3B</a><span>MoE prefill · <a href="https://github.com/emcthye/moe-prefill-sm120">code</a></span></th>
+                  <td data-label="One GPU call"><b>1.62×</b> faster than stock FlashInfer, at 7,646 tokens</td>
+                  <td data-label="In the vLLM server"><b>9.2%</b> shorter median time to first token</td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="https://emcthye.github.io/writing/muse-glimmer-attention-kernels/">Muse Glimmer 1.5 30B</a><span>Attention · <a href="https://github.com/emcthye/muse-glimmer-1.5-attention-sm120">code</a></span></th>
+                  <td data-label="One GPU call">Decode <b>1.66×</b>, prefill <b>2.42×</b> faster than the best stock kernel</td>
+                  <td data-label="In the vLLM server"><b>30.4%</b> more output tokens per second</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
           <div class="proj">
             <a href="https://vgallant.ai"><b>VGAIN Private Compute <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></b></a>

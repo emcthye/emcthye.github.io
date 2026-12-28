@@ -64,10 +64,6 @@
 .proj b { font-weight: 600; display: inline-flex; align-items: center; gap: 1mm; }
 .proj b .icon { width: 3mm; height: 3mm; color: var(--muted); }
 .proj p { color: var(--fg-2); font-size: 8.4pt; line-height: 1.4; }
-.proj li { position: relative; padding-left: 3.6mm; color: var(--fg-2); font-size: 8.4pt; line-height: 1.4; }
-.proj li::before { content: ""; position: absolute; left: 0; top: .55em; width: 1.2mm; height: 1.2mm; border-radius: .4mm; background: var(--accent); }
-.proj li a { color: var(--fg); font-weight: 500; }
-.proj li a:hover { color: var(--accent); }
 .proj span { font: 7.4pt/1.4 var(--font-mono); color: var(--muted); }
 
 /* Small screens: stack */
@@ -89,4 +85,24 @@
   a { text-decoration: none; }
 }
 .plain { color: var(--fg-2); font-size: 8.6pt; line-height: 1.5; }
-.proj--wide { grid-column: 1 / -1; }
+.kernels { grid-column: 1 / -1; margin-bottom: .6mm; }
+.kernels h3 { font: 600 9.2pt/1.4 var(--font-sans, inherit); }
+.kernels table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: .6mm; }
+.kernels th, .kernels td { text-align: left; vertical-align: top; padding: 1mm 2mm 1mm 0; font-size: 8.2pt; line-height: 1.35; font-weight: 400; color: var(--fg-2); border-bottom: 1px solid var(--border); }
+.kernels thead th { font: 7.4pt/1.3 var(--font-mono); color: var(--muted); padding-top: 0; }
+.kernels tbody tr:last-child > * { border-bottom: 0; }
+.kernels tbody th > a, .kernels tbody th span { white-space: nowrap; }
+.kernels tbody th > a { font-weight: 600; color: var(--fg); }
+.kernels tbody th span { display: block; }
+.kernels thead th:nth-child(1) { width: 34%; }
+.kernels thead th:nth-child(2) { width: 37%; }
+.kernels span a { color: var(--accent); }
+.kernels td b { font-weight: 600; color: var(--fg); }
+@media screen and (max-width: 760px) {
+  .kernels thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kernels table, .kernels tbody, .kernels tr, .kernels tbody th, .kernels td { display: block; }
+  .kernels tbody th, .kernels td { border-bottom: 0; padding: 0 0 4px; }
+  .kernels tr { padding: 10px 0 6px; border-bottom: 1px solid var(--border); }
+  .kernels tbody tr:last-child { border-bottom: 0; }
+  .kernels td::before { content: attr(data-label); display: block; font: 7.4pt/1.4 var(--font-mono); color: var(--muted); }
+}
